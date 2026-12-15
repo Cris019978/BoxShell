@@ -1,0 +1,24 @@
+{
+  "id": "level_03",
+  "order": 3,
+  "title": "Muro Permeable",
+  "subtitle": "Activa el nodo anómalo para fracturar las barreras",
+  "shellMode": "MODE_2D",
+  "baseRule": "NORMAL",
+  "baseRuleDescription": "Las barreras ámbar bloquean el paso. Busca el nodo cian.",
+  "ruleBreak": {
+    "triggerType": "ON_TRIGGER_TILE",
+    "triggerValue": 1,
+    "newRule": "PHASE_BARRIERS",
+    "headline": "¡REGLA ROTA: BARRERAS PERMEABLES!",
+    "description": "Los muros de fase ámbar se han vuelto atravesables."
+  },
+  "grid": [
+    "#######",
+    "#P..W.#",
+    "#.B.W.#",
+    "#..TWG#",
+    "#...W.#",
+    "#######"
+  ]
+}

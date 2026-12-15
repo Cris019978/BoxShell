@@ -1,0 +1,24 @@
+{
+  "id": "level_02",
+  "order": 2,
+  "title": "Fractura de Control",
+  "subtitle": "La regla muta tras el tercer movimiento",
+  "shellMode": "MODE_2D",
+  "baseRule": "NORMAL",
+  "baseRuleDescription": "Movimiento estándar. Lleva el núcleo al puerto.",
+  "ruleBreak": {
+    "triggerType": "ON_MOVE_COUNT",
+    "triggerValue": 3,
+    "newRule": "INVERT_CONTROLS",
+    "headline": "¡REGLA ROTA: CONTROLES INVERTIDOS!",
+    "description": "Los vectores direccionales ahora responden en sentido opuesto."
+  },
+  "grid": [
+    "#######",
+    "#P....#",
+    "#.B.#.#",
+    "#...#.#",
+    "#....G#",
+    "#######"
+  ]
+}

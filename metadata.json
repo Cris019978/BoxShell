@@ -1,0 +1,6 @@
+{
+  "name": "BoxShell",
+  "description": "Juego de puzzles modular 100% local de Veyra Team con motor de reglas mutables y arquitectura Shell extensible.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

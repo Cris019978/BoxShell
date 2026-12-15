@@ -1,0 +1,84 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://ui/main_menu.gd" id="1_menu"]
+[ext_resource type="Texture2D" path="res://assets/boxshell_logo.png" id="2_logo"]
+
+[node name="MainMenu" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_menu")
+
+[node name="Bg" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.027, 0.031, 0.043, 1)
+
+[node name="Scroll" type="ScrollContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = 64.0
+offset_right = -24.0
+offset_bottom = -32.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBox" type="VBoxContainer" parent="Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 24
+
+[node name="HeaderCard" type="PanelContainer" parent="Scroll/VBox"]
+layout_mode = 2
+
+[node name="HBox" type="HBoxContainer" parent="Scroll/VBox/HeaderCard"]
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="LogoRect" type="TextureRect" parent="Scroll/VBox/HeaderCard/HBox"]
+custom_minimum_size = Vector2(96, 96)
+layout_mode = 2
+texture = ExtResource("2_logo")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="InfoVBox" type="VBoxContainer" parent="Scroll/VBox/HeaderCard/HBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+alignment = 1
+
+[node name="AppTitle" type="Label" parent="Scroll/VBox/HeaderCard/HBox/InfoVBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 32
+text = "BOXSHELL"
+
+[node name="StudioSub" type="Label" parent="Scroll/VBox/HeaderCard/HBox/InfoVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.62, 0.64, 0.72, 1)
+theme_override_font_sizes/font_size = 18
+text = "Veyra Team · Godot 4 Shell"
+
+[node name="ProgressLabel" type="Label" parent="Scroll/VBox/HeaderCard/HBox/InfoVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0, 0.898, 1, 1)
+theme_override_font_sizes/font_size = 16
+text = "0 / 3 completados"
+
+[node name="SectionTitle" type="Label" parent="Scroll/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Cápsulas de Puzzle"
+
+[node name="LevelsList" type="VBoxContainer" parent="Scroll/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 14

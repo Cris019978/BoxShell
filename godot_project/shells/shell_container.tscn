@@ -1,0 +1,196 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://shells/shell_container.gd" id="1_ctrl"]
+
+[node name="ShellContainer" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_ctrl")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.027, 0.031, 0.043, 1)
+
+[node name="ShellViewport" type="Node2D" parent="."]
+
+[node name="TopBar" type="HBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 20.0
+offset_top = 48.0
+offset_right = -20.0
+offset_bottom = 108.0
+grow_horizontal = 2
+
+[node name="BackButton" type="Button" parent="TopBar"]
+custom_minimum_size = Vector2(96, 48)
+layout_mode = 2
+text = "< Menú"
+
+[node name="TitleLabel" type="Label" parent="TopBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 24
+text = "01 · Cápsula"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="MovesLabel" type="Label" parent="TopBar"]
+custom_minimum_size = Vector2(110, 48)
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Pasos: 0"
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="RuleBanner" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 20.0
+offset_top = 124.0
+offset_right = -20.0
+offset_bottom = 204.0
+grow_horizontal = 2
+
+[node name="RuleLabel" type="Label" parent="RuleBanner"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "Regla Base"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 2
+
+[node name="Controls" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = -310.0
+offset_right = -24.0
+offset_bottom = -36.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_constants/separation = 16
+
+[node name="ActionRow" type="HBoxContainer" parent="Controls"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="UndoButton" type="Button" parent="Controls/ActionRow"]
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 20
+text = "Deshacer"
+
+[node name="ResetButton" type="Button" parent="Controls/ActionRow"]
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 20
+text = "Reiniciar"
+
+[node name="DPad" type="VBoxContainer" parent="Controls"]
+layout_mode = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="UpRow" type="HBoxContainer" parent="Controls/DPad"]
+layout_mode = 2
+alignment = 1
+
+[node name="UpButton" type="Button" parent="Controls/DPad/UpRow"]
+custom_minimum_size = Vector2(88, 64)
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "▲"
+
+[node name="BottomRow" type="HBoxContainer" parent="Controls/DPad"]
+layout_mode = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="LeftButton" type="Button" parent="Controls/DPad/BottomRow"]
+custom_minimum_size = Vector2(88, 64)
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "◀"
+
+[node name="DownButton" type="Button" parent="Controls/DPad/BottomRow"]
+custom_minimum_size = Vector2(88, 64)
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "▼"
+
+[node name="RightButton" type="Button" parent="Controls/DPad/BottomRow"]
+custom_minimum_size = Vector2(88, 64)
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "▶"
+
+[node name="VictoryOverlay" type="PanelContainer" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -220.0
+offset_top = -160.0
+offset_right = 220.0
+offset_bottom = 160.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBox" type="VBoxContainer" parent="VictoryOverlay"]
+layout_mode = 2
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="VictoryTitle" type="Label" parent="VictoryOverlay/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 28
+text = "Cápsula Resuelta"
+horizontal_alignment = 1
+
+[node name="VictoryMovesLabel" type="Label" parent="VictoryOverlay/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Completado"
+horizontal_alignment = 1
+
+[node name="NextButton" type="Button" parent="VictoryOverlay/VBox"]
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Siguiente Cápsula"
+
+[node name="MenuButton" type="Button" parent="VictoryOverlay/VBox"]
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Volver al Inicio"
+
+[connection signal="pressed" from="TopBar/BackButton" to="." method="_on_back_pressed"]
+[connection signal="pressed" from="Controls/ActionRow/UndoButton" to="." method="_on_undo_pressed"]
+[connection signal="pressed" from="Controls/ActionRow/ResetButton" to="." method="_on_reset_pressed"]
+[connection signal="pressed" from="Controls/DPad/UpRow/UpButton" to="." method="_on_up_pressed"]
+[connection signal="pressed" from="Controls/DPad/BottomRow/LeftButton" to="." method="_on_left_pressed"]
+[connection signal="pressed" from="Controls/DPad/BottomRow/DownButton" to="." method="_on_down_pressed"]
+[connection signal="pressed" from="Controls/DPad/BottomRow/RightButton" to="." method="_on_right_pressed"]
+[connection signal="pressed" from="VictoryOverlay/VBox/NextButton" to="." method="_on_next_pressed"]
+[connection signal="pressed" from="VictoryOverlay/VBox/MenuButton" to="." method="_on_back_pressed"]

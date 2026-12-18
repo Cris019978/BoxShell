@@ -30,11 +30,35 @@ func _ready() -> void:
 
 	$Background.color = SoftUiStyle.MID_GRAPHITE
 	$TopBar/BackButton.text = "X"
-	SoftUiStyle.style_flat_button($TopBar/BackButton, SoftUiStyle.SOFT_PILL, SoftUiStyle.MATTE_CHARCOAL, 12)
-	SoftUiStyle.style_flat_button(undo_btn, SoftUiStyle.SOFT_PILL, SoftUiStyle.MATTE_CHARCOAL, 50)
-	SoftUiStyle.style_flat_button(reset_btn, SoftUiStyle.MATTE_CHARCOAL, SoftUiStyle.SOFT_PILL, 50)
+	SoftUiStyle.style_flat_button($TopBar/BackButton, SoftUiStyle.SOFT_PILL, SoftUiStyle.MATTE_CHARCOAL, 18)
+
+	var title_box := SoftUiStyle.make_box(SoftUiStyle.MATTE_CHARCOAL, 28)
+	title_box.content_margin_left = 24
+	title_box.content_margin_right = 24
+	title_label.add_theme_stylebox_override("normal", title_box)
+	title_label.add_theme_color_override("font_color", SoftUiStyle.SOFT_PILL)
+
+	var moves_box := SoftUiStyle.make_box(SoftUiStyle.SOFT_PILL, 28)
+	moves_box.content_margin_left = 20
+	moves_box.content_margin_right = 20
+	moves_label.add_theme_stylebox_override("normal", moves_box)
+	moves_label.add_theme_color_override("font_color", SoftUiStyle.MATTE_CHARCOAL)
+
+	SoftUiStyle.style_flat_button(undo_btn, SoftUiStyle.SOFT_PILL, SoftUiStyle.MATTE_CHARCOAL, 44)
+	SoftUiStyle.style_flat_button(reset_btn, SoftUiStyle.MATTE_CHARCOAL, SoftUiStyle.SOFT_PILL, 44)
+	SoftUiStyle.style_flat_button($Controls/CameraRow/CamLeftButton, SoftUiStyle.MATTE_CHARCOAL, SoftUiStyle.SOFT_PILL, 32)
+	SoftUiStyle.style_flat_button($Controls/CameraRow/CamRightButton, SoftUiStyle.MATTE_CHARCOAL, SoftUiStyle.SOFT_PILL, 32)
 	for btn in [$Controls/DPad/UpRow/UpButton, $Controls/DPad/BottomRow/LeftButton, $Controls/DPad/BottomRow/DownButton, $Controls/DPad/BottomRow/RightButton]:
-		SoftUiStyle.style_flat_button(btn, SoftUiStyle.MATTE_CHARCOAL, SoftUiStyle.SOFT_PILL, 32)
+		SoftUiStyle.style_flat_button(btn, SoftUiStyle.MATTE_CHARCOAL, SoftUiStyle.SOFT_PILL, 52)
+
+	var v_box := SoftUiStyle.make_box(SoftUiStyle.MATTE_CHARCOAL, 44)
+	v_box.content_margin_left = 36
+	v_box.content_margin_right = 36
+	v_box.content_margin_top = 36
+	v_box.content_margin_bottom = 36
+	victory_panel.add_theme_stylebox_override("panel", v_box)
+	SoftUiStyle.style_flat_button(next_btn, SoftUiStyle.SOFT_PILL, SoftUiStyle.MATTE_CHARCOAL, 42)
+	SoftUiStyle.style_flat_button($VictoryOverlay/VBox/MenuButton, SoftUiStyle.MID_GRAPHITE, SoftUiStyle.SOFT_PILL, 42)
 
 	state.setup(level_data)
 	_mount_shell_module()
@@ -85,7 +109,7 @@ func _on_shell_action(action: Dictionary) -> void:
 
 func _refresh_hud() -> void:
 	title_label.text = "%02d · %s" % [int(level_data.get("order", 1)), str(level_data.get("title", ""))]
-	moves_label.text = "Pasos: %d" % int(state.current.get("moves", 0))
+	moves_label.text = "%d" % int(state.current.get("moves", 0))
 	undo_btn.disabled = not state.can_undo()
 	undo_btn.text = "Deshacer (%d)" % state.history.size() if state.can_undo() else "Deshacer"
 	victory_panel.visible = state.is_completed()

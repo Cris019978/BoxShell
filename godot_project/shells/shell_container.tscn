@@ -18,17 +18,17 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.027, 0.031, 0.043, 1)
+color = Color(0.376, 0.376, 0.384, 1)
 
 [node name="ShellHost" type="Control" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 16.0
-offset_top = 128.0
-offset_right = -16.0
-offset_bottom = -360.0
+offset_left = 36.0
+offset_top = 148.0
+offset_right = -36.0
+offset_bottom = -444.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
@@ -37,31 +37,44 @@ mouse_filter = 2
 layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
-offset_left = 20.0
-offset_top = 48.0
-offset_right = -20.0
-offset_bottom = 108.0
+offset_left = 36.0
+offset_top = 56.0
+offset_right = -36.0
+offset_bottom = 124.0
 grow_horizontal = 2
+theme_override_constants/separation = 16
 
 [node name="BackButton" type="Button" parent="TopBar"]
-custom_minimum_size = Vector2(96, 48)
+custom_minimum_size = Vector2(60, 60)
 layout_mode = 2
-text = "< Menú"
+size_flags_vertical = 4
+theme_override_font_sizes/font_size = 28
+text = "X"
 
-[node name="TitleLabel" type="Label" parent="TopBar"]
+[node name="SpacerL" type="Control" parent="TopBar"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 24
-text = "01 · Cápsula"
+
+[node name="TitleLabel" type="Label" parent="TopBar"]
+custom_minimum_size = Vector2(240, 56)
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_font_sizes/font_size = 22
+text = "01 · Primera Cápsula"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="MovesLabel" type="Label" parent="TopBar"]
-custom_minimum_size = Vector2(110, 48)
+[node name="SpacerR" type="Control" parent="TopBar"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 20
-text = "Pasos: 0"
-horizontal_alignment = 2
+size_flags_horizontal = 3
+
+[node name="MovesLabel" type="Label" parent="TopBar"]
+custom_minimum_size = Vector2(80, 56)
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_font_sizes/font_size = 22
+text = "0"
+horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="Controls" type="VBoxContainer" parent="."]
@@ -70,53 +83,53 @@ anchors_preset = 12
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 24.0
-offset_top = -348.0
-offset_right = -24.0
+offset_left = 36.0
+offset_top = -428.0
+offset_right = -36.0
 offset_bottom = -32.0
 grow_horizontal = 2
 grow_vertical = 0
-theme_override_constants/separation = 12
+theme_override_constants/separation = 18
 
 [node name="CameraRow" type="HBoxContainer" parent="Controls"]
 visible = false
 layout_mode = 2
-theme_override_constants/separation = 16
+theme_override_constants/separation = 20
 alignment = 1
 
 [node name="CamLeftButton" type="Button" parent="Controls/CameraRow"]
-custom_minimum_size = Vector2(140, 44)
+custom_minimum_size = Vector2(180, 64)
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 22
 text = "⟲ Girar"
 
 [node name="CamRightButton" type="Button" parent="Controls/CameraRow"]
-custom_minimum_size = Vector2(140, 44)
+custom_minimum_size = Vector2(180, 64)
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 22
 text = "Girar ⟳"
 
 [node name="ActionRow" type="HBoxContainer" parent="Controls"]
 layout_mode = 2
-theme_override_constants/separation = 16
+theme_override_constants/separation = 24
 
 [node name="UndoButton" type="Button" parent="Controls/ActionRow"]
-custom_minimum_size = Vector2(0, 56)
+custom_minimum_size = Vector2(0, 88)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 24
 text = "Deshacer"
 
 [node name="ResetButton" type="Button" parent="Controls/ActionRow"]
-custom_minimum_size = Vector2(0, 56)
+custom_minimum_size = Vector2(0, 88)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 24
 text = "Reiniciar"
 
 [node name="DPad" type="VBoxContainer" parent="Controls"]
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 16
 alignment = 1
 
 [node name="UpRow" type="HBoxContainer" parent="Controls/DPad"]
@@ -124,32 +137,32 @@ layout_mode = 2
 alignment = 1
 
 [node name="UpButton" type="Button" parent="Controls/DPad/UpRow"]
-custom_minimum_size = Vector2(88, 60)
+custom_minimum_size = Vector2(104, 104)
 layout_mode = 2
-theme_override_font_sizes/font_size = 24
+theme_override_font_sizes/font_size = 32
 text = "▲"
 
 [node name="BottomRow" type="HBoxContainer" parent="Controls/DPad"]
 layout_mode = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 24
 alignment = 1
 
 [node name="LeftButton" type="Button" parent="Controls/DPad/BottomRow"]
-custom_minimum_size = Vector2(88, 60)
+custom_minimum_size = Vector2(104, 104)
 layout_mode = 2
-theme_override_font_sizes/font_size = 24
+theme_override_font_sizes/font_size = 32
 text = "◀"
 
 [node name="DownButton" type="Button" parent="Controls/DPad/BottomRow"]
-custom_minimum_size = Vector2(88, 60)
+custom_minimum_size = Vector2(104, 104)
 layout_mode = 2
-theme_override_font_sizes/font_size = 24
+theme_override_font_sizes/font_size = 32
 text = "▼"
 
 [node name="RightButton" type="Button" parent="Controls/DPad/BottomRow"]
-custom_minimum_size = Vector2(88, 60)
+custom_minimum_size = Vector2(104, 104)
 layout_mode = 2
-theme_override_font_sizes/font_size = 24
+theme_override_font_sizes/font_size = 32
 text = "▶"
 
 [node name="VictoryOverlay" type="PanelContainer" parent="."]
@@ -160,40 +173,40 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -220.0
-offset_top = -160.0
-offset_right = 220.0
-offset_bottom = 160.0
+offset_left = -260.0
+offset_top = -190.0
+offset_right = 260.0
+offset_bottom = 190.0
 grow_horizontal = 2
 grow_vertical = 2
 
 [node name="VBox" type="VBoxContainer" parent="VictoryOverlay"]
 layout_mode = 2
-theme_override_constants/separation = 14
+theme_override_constants/separation = 18
 alignment = 1
 
 [node name="VictoryTitle" type="Label" parent="VictoryOverlay/VBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 28
+theme_override_font_sizes/font_size = 32
 text = "Cápsula Resuelta"
 horizontal_alignment = 1
 
 [node name="VictoryMovesLabel" type="Label" parent="VictoryOverlay/VBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 24
 text = "Completado"
 horizontal_alignment = 1
 
 [node name="NextButton" type="Button" parent="VictoryOverlay/VBox"]
-custom_minimum_size = Vector2(0, 52)
+custom_minimum_size = Vector2(0, 84)
 layout_mode = 2
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 24
 text = "Siguiente Cápsula"
 
 [node name="MenuButton" type="Button" parent="VictoryOverlay/VBox"]
-custom_minimum_size = Vector2(0, 52)
+custom_minimum_size = Vector2(0, 84)
 layout_mode = 2
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 24
 text = "Volver al Inicio"
 
 [connection signal="pressed" from="TopBar/BackButton" to="." method="_on_back_pressed"]

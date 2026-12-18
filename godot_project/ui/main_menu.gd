@@ -1,8 +1,10 @@
 extends Control
 
-## Interfaz nueva redondeada y suave de BoxShell (5 vistas fieles a los mockups),
-## con portadas generadas por nivel, botones X de salida, sin recuadros al tocar
-## y deslizar hacia abajo para cerrar la pantalla de detalle.
+## Interfaz redondeada y suave de BoxShell en Godot 4, calibrada 1:1 con la vista Android:
+## - Tarjeta central 1:1 sin deformaciones ni estiramientos verticales
+## - Dock inferior con círculos exactos y botón central flotante
+## - Portadas generadas por nivel, botones X de salida, sin recuadros al tocar
+## - Deslizar hacia abajo para cerrar en la pantalla de detalle
 
 enum Screen { INTRO, MAIN_HUB, OVERVIEW, DETAIL, CONFIG }
 
@@ -59,6 +61,52 @@ func _render_screen() -> void:
 			_build_config_screen()
 
 
+func _safe_top_px() -> int:
+	var win_h := float(DisplayServer.window_get_size().y)
+	var vp_h := maxf(get_viewport_rect().size.y, 1280.0)
+	var safe_pos_y := float(DisplayServer.get_display_safe_area().position.y)
+	if win_h > 0.0 and safe_pos_y > 0.0:
+		return int(clampf((safe_pos_y / win_h) * vp_h + 16.0, 48.0, 140.0))
+	return 52
+
+
+func _safe_bottom_px() -> int:
+	var win_size := DisplayServer.window_get_size()
+	var safe := DisplayServer.get_display_safe_area()
+	var vp_h := maxf(get_viewport_rect().size.y, 1280.0)
+	if win_size.y > 0 and safe.size.y > 0:
+		var inset_px := float(win_size.y - (safe.position.y + safe.size.y))
+		if inset_px > 0.0:
+			return int(clampf((inset_px / float(win_size.y)) * vp_h + 12.0, 20.0, 96.0))
+	return 28
+
+
+func _side_frame_padding() -> int:
+	var vp_w := get_viewport_rect().size.x
+	if vp_w > 980.0:
+		return int((vp_w - 940.0) * 0.5)
+	return 0
+
+
+func _make_root_frame() -> Control:
+	var side := _side_frame_padding()
+	if side <= 0:
+		var full := Control.new()
+		full.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_view_container.add_child(full)
+		return full
+
+	var m := MarginContainer.new()
+	m.set_anchors_preset(Control.PRESET_FULL_RECT)
+	m.add_theme_constant_override("margin_left", side)
+	m.add_theme_constant_override("margin_right", side)
+	_view_container.add_child(m)
+
+	var inner := Control.new()
+	m.add_child(inner)
+	return inner
+
+
 func _selected_entry() -> Dictionary:
 	if GameSession.catalog.is_empty():
 		return {"id": "level_01", "order": 1, "title": "Primera Cápsula", "shellType": "2D"}
@@ -76,16 +124,39 @@ func _completed_count() -> int:
 	return count
 
 
-func _make_pill(text: String, min_w: float, h: float = 28.0, bg: Color = SoftUiStyle.SOFT_PILL, fg: Color = SoftUiStyle.MATTE_CHARCOAL) -> Button:
+func _make_action_pill(
+	text: String,
+	min_w: float,
+	h: float,
+	font_size: int = 22,
+	bg: Color = SoftUiStyle.SOFT_PILL,
+	fg: Color = SoftUiStyle.MATTE_CHARCOAL,
+	align_left: bool = true
+) -> Button:
 	var btn := Button.new()
 	btn.text = text
 	btn.custom_minimum_size = Vector2(min_w, h)
-	btn.add_theme_font_size_override("font_size", 14)
-	SoftUiStyle.style_flat_button(btn, bg, fg, 50)
+	btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	btn.add_theme_font_size_override("font_size", font_size)
+	btn.alignment = HORIZONTAL_ALIGNMENT_LEFT if align_left else HORIZONTAL_ALIGNMENT_CENTER
+	btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	var sb := SoftUiStyle.make_box(bg, int(ceilf(h * 0.5)))
+	sb.content_margin_left = 24
+	sb.content_margin_right = 24
+	btn.add_theme_stylebox_override("normal", sb)
+	btn.add_theme_stylebox_override("hover", sb)
+	btn.add_theme_stylebox_override("pressed", sb)
+	btn.add_theme_stylebox_override("disabled", SoftUiStyle.make_box(Color(bg.r, bg.g, bg.b, 0.45), int(ceilf(h * 0.5))))
+	btn.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	btn.add_theme_color_override("font_color", fg)
+	btn.add_theme_color_override("font_hover_color", fg)
+	btn.add_theme_color_override("font_pressed_color", fg)
+	btn.add_theme_color_override("font_focus_color", fg)
+	btn.focus_mode = Control.FOCUS_NONE
 	return btn
 
 
-func _make_cover_rect(level_id: String, radius: int = 24) -> Control:
+func _make_cover_rect(level_id: String, radius: int = 48) -> PanelContainer:
 	var panel := PanelContainer.new()
 	panel.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
 	panel.add_theme_stylebox_override("panel", SoftUiStyle.make_box(SoftUiStyle.MATTE_CHARCOAL, radius))
@@ -94,109 +165,175 @@ func _make_cover_rect(level_id: String, radius: int = 24) -> Control:
 	tex_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	tex_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	tex_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	tex_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_child(tex_rect)
 	return panel
 
 
+func _make_overlay_button(parent: Control, callback: Callable) -> Button:
+	var btn := Button.new()
+	btn.set_anchors_preset(Control.PRESET_FULL_RECT)
+	SoftUiStyle.clear_button_chrome(btn)
+	btn.pressed.connect(callback)
+	parent.add_child(btn)
+	return btn
+
+
+# ---------------------------------------------------------------------------
+# PANTALLA 1: INTRO HERO (Portada + Botón Entrar)
+# ---------------------------------------------------------------------------
 func _build_intro_screen() -> void:
+	var frame := _make_root_frame()
 	var entry := _selected_entry()
+
 	var margin := MarginContainer.new()
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 28)
-	margin.add_theme_constant_override("margin_right", 28)
-	margin.add_theme_constant_override("margin_top", 56)
-	margin.add_theme_constant_override("margin_bottom", 36)
-	_view_container.add_child(margin)
+	margin.add_theme_constant_override("margin_left", 48)
+	margin.add_theme_constant_override("margin_right", 48)
+	margin.add_theme_constant_override("margin_top", _safe_top_px() + 16)
+	margin.add_theme_constant_override("margin_bottom", _safe_bottom_px() + 24)
+	frame.add_child(margin)
 
 	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 14)
+	vbox.add_theme_constant_override("separation", 28)
 	margin.add_child(vbox)
 
 	var header_col := VBoxContainer.new()
-	header_col.add_theme_constant_override("separation", 10)
+	header_col.add_theme_constant_override("separation", 20)
 	vbox.add_child(header_col)
 
-	var p1 := _make_pill("BOXSHELL", 130, 30)
-	p1.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	header_col.add_child(p1)
-	var p2 := _make_pill("Veyra Team", 190, 30)
+	var row1 := HBoxContainer.new()
+	row1.add_theme_constant_override("separation", 18)
+	header_col.add_child(row1)
+
+	var dot := Panel.new()
+	dot.custom_minimum_size = Vector2(36, 36)
+	dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	dot.add_theme_stylebox_override("panel", SoftUiStyle.make_box(SoftUiStyle.SOFT_PILL, 18))
+	row1.add_child(dot)
+
+	row1.add_child(SoftUiStyle.make_pill_panel("BOXSHELL", 210, 44, 22))
+
+	var p2 := SoftUiStyle.make_pill_panel("Veyra Team", 340, 48, 22)
 	p2.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	header_col.add_child(p2)
-	var p3 := _make_pill("100% Local", 140, 26)
+
+	var p3 := SoftUiStyle.make_pill_panel("100% Local", 240, 44, 22)
 	p3.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	header_col.add_child(p3)
 
-	var cover := _make_cover_rect(str(entry.get("id", "level_01")), 28)
+	var p4 := SoftUiStyle.make_pill_panel("", 196, 16, 16)
+	p4.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	header_col.add_child(p4)
+
+	var cover := _make_cover_rect(str(entry.get("id", "level_01")), 48)
 	cover.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	vbox.add_child(cover)
 
-	var enter_btn := _make_pill("Entrar", 0, 64)
-	enter_btn.add_theme_font_size_override("font_size", 18)
-	enter_btn.pressed.connect(func(): _switch_to(Screen.MAIN_HUB))
-	vbox.add_child(enter_btn)
+	# Botón ancho redondeado "Entrar" con círculo oscuro a la derecha
+	var cta_wrap := PanelContainer.new()
+	cta_wrap.custom_minimum_size = Vector2(0, 108)
+	cta_wrap.add_theme_stylebox_override("panel", SoftUiStyle.make_box(SoftUiStyle.SOFT_PILL, 54))
+	vbox.add_child(cta_wrap)
+
+	var cta_margin := MarginContainer.new()
+	cta_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cta_margin.add_theme_constant_override("margin_left", 42)
+	cta_margin.add_theme_constant_override("margin_right", 20)
+	cta_wrap.add_child(cta_margin)
+
+	var cta_row := HBoxContainer.new()
+	cta_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cta_wrap.get_child(0).add_child(cta_row)
+
+	var cta_lbl := Label.new()
+	cta_lbl.text = "Entrar"
+	cta_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cta_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	cta_lbl.add_theme_font_size_override("font_size", 28)
+	cta_lbl.add_theme_color_override("font_color", SoftUiStyle.MATTE_CHARCOAL)
+	cta_row.add_child(cta_lbl)
+
+	var cta_circle := Panel.new()
+	cta_circle.custom_minimum_size = Vector2(56, 56)
+	cta_circle.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	cta_circle.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cta_circle.add_theme_stylebox_override("panel", SoftUiStyle.make_box(SoftUiStyle.MATTE_CHARCOAL, 28))
+	cta_row.add_child(cta_circle)
+
+	_make_overlay_button(cta_wrap, func(): _switch_to(Screen.MAIN_HUB))
 
 
+# ---------------------------------------------------------------------------
+# PANTALLA 2: MAIN HUB (Calibrada 1:1 con el Preview de Android)
+# ---------------------------------------------------------------------------
 func _build_main_hub() -> void:
+	var frame := _make_root_frame()
 	var entry := _selected_entry()
+
 	var outer := VBoxContainer.new()
 	outer.set_anchors_preset(Control.PRESET_FULL_RECT)
 	outer.add_theme_constant_override("separation", 0)
-	_view_container.add_child(outer)
+	frame.add_child(outer)
 
 	var body_margin := MarginContainer.new()
 	body_margin.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	body_margin.add_theme_constant_override("margin_left", 24)
-	body_margin.add_theme_constant_override("margin_right", 24)
-	body_margin.add_theme_constant_override("margin_top", 52)
-	body_margin.add_theme_constant_override("margin_bottom", 18)
+	body_margin.add_theme_constant_override("margin_left", 40)
+	body_margin.add_theme_constant_override("margin_right", 40)
+	body_margin.add_theme_constant_override("margin_top", _safe_top_px())
+	body_margin.add_theme_constant_override("margin_bottom", 28)
 	outer.add_child(body_margin)
 
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 18)
+	col.add_theme_constant_override("separation", 28)
 	body_margin.add_child(col)
 
-	var top_sq := _make_pill("", 44, 44)
-	SoftUiStyle.style_flat_button(top_sq, SoftUiStyle.SOFT_PILL, SoftUiStyle.MATTE_CHARCOAL, 12)
+	# Cuadro redondeado superior izquierdo (sin estiramiento)
+	var top_sq := SoftUiStyle.make_squircle_button(60, 18, 84, SoftUiStyle.SOFT_PILL)
 	top_sq.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	top_sq.pressed.connect(func(): _switch_to(Screen.OVERVIEW))
 	col.add_child(top_sq)
 
+	# Tarjeta oscura superior con 3 píldoras
 	var banner := PanelContainer.new()
-	banner.add_theme_stylebox_override("panel", SoftUiStyle.make_box(SoftUiStyle.MATTE_CHARCOAL, 26))
+	banner.add_theme_stylebox_override("panel", SoftUiStyle.make_box(SoftUiStyle.MATTE_CHARCOAL, 44))
 	col.add_child(banner)
 
 	var b_margin := MarginContainer.new()
-	b_margin.add_theme_constant_override("margin_left", 22)
-	b_margin.add_theme_constant_override("margin_right", 22)
-	b_margin.add_theme_constant_override("margin_top", 22)
-	b_margin.add_theme_constant_override("margin_bottom", 22)
+	b_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b_margin.add_theme_constant_override("margin_left", 40)
+	b_margin.add_theme_constant_override("margin_right", 40)
+	b_margin.add_theme_constant_override("margin_top", 40)
+	b_margin.add_theme_constant_override("margin_bottom", 40)
 	banner.add_child(b_margin)
 
 	var b_col := VBoxContainer.new()
-	b_col.add_theme_constant_override("separation", 10)
+	b_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b_col.add_theme_constant_override("separation", 22)
 	b_margin.add_child(b_col)
 
-	var bp1 := _make_pill("BOXSHELL", 110, 26)
+	var bp1 := SoftUiStyle.make_pill_panel("BOXSHELL", 176, 40, 22)
 	bp1.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	bp1.pressed.connect(func(): _switch_to(Screen.CONFIG))
 	b_col.add_child(bp1)
 
-	var bp2 := _make_pill("Veyra Team · %d/%d" % [_completed_count(), GameSession.catalog.size()], 190, 28)
+	var bp2 := SoftUiStyle.make_pill_panel("Veyra Team · %d/%d" % [_completed_count(), GameSession.catalog.size()], 340, 44, 22)
 	bp2.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	bp2.pressed.connect(func(): _switch_to(Screen.CONFIG))
 	b_col.add_child(bp2)
 
-	var bp3 := _make_pill("Sin conexión", 130, 28)
+	var bp3 := SoftUiStyle.make_pill_panel("Sin conexión", 228, 44, 22)
 	bp3.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	bp3.pressed.connect(func(): _switch_to(Screen.CONFIG))
 	b_col.add_child(bp3)
 
+	_make_overlay_button(banner, func(): _switch_to(Screen.CONFIG))
+
+	# Fila de 4 píldoras de filtro
 	var cat_row := HBoxContainer.new()
-	cat_row.add_theme_constant_override("separation", 10)
+	cat_row.add_theme_constant_override("separation", 18)
 	col.add_child(cat_row)
 	var cats := ["2D", "3D", "Óptica", "Todo"]
 	for i in range(cats.size()):
-		var cb := _make_pill(cats[i], 0, 32, SoftUiStyle.SOFT_PILL if i == selected_category else Color(0.87, 0.87, 0.87, 0.72))
+		var bg := SoftUiStyle.SOFT_PILL if i == selected_category else Color(0.875, 0.875, 0.875, 0.72)
+		var cb := _make_action_pill(cats[i], 0, 52, 22, bg, SoftUiStyle.MATTE_CHARCOAL, true)
 		cb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var idx := i
 		cb.pressed.connect(func():
@@ -205,241 +342,459 @@ func _build_main_hub() -> void:
 		)
 		cat_row.add_child(cb)
 
-	var center_card := PanelContainer.new()
-	center_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	center_card.add_theme_stylebox_override("panel", SoftUiStyle.make_box(SoftUiStyle.MATTE_CHARCOAL, 28))
-	col.add_child(center_card)
+	# Tarjeta central CUADRADA 1:1 centrada en el hueco disponible (nunca estirada)
+	var center_zone := MarginContainer.new()
+	center_zone.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	center_zone.add_theme_constant_override("margin_left", 44)
+	center_zone.add_theme_constant_override("margin_right", 44)
+	center_zone.add_theme_constant_override("margin_top", 12)
+	center_zone.add_theme_constant_override("margin_bottom", 12)
+	col.add_child(center_zone)
 
-	var cc_margin := MarginContainer.new()
-	cc_margin.add_theme_constant_override("margin_left", 24)
-	cc_margin.add_theme_constant_override("margin_right", 24)
-	cc_margin.add_theme_constant_override("margin_top", 24)
-	cc_margin.add_theme_constant_override("margin_bottom", 24)
-	center_card.add_child(cc_margin)
+	var aspect := AspectRatioContainer.new()
+	aspect.ratio = 1.0
+	aspect.stretch_mode = AspectRatioContainer.STRETCH_FIT
+	aspect.alignment_horizontal = AspectRatioContainer.ALIGNMENT_CENTER
+	aspect.alignment_vertical = AspectRatioContainer.ALIGNMENT_CENTER
+	center_zone.add_child(aspect)
 
+	var center_card := Panel.new()
+	center_card.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
+	center_card.add_theme_stylebox_override("panel", SoftUiStyle.make_box(SoftUiStyle.MATTE_CHARCOAL, 48))
+	aspect.add_child(center_card)
+
+	# Punto blanco arriba a la izquierda
+	var top_dot := Panel.new()
+	top_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top_dot.position = Vector2(38, 38)
+	top_dot.size = Vector2(46, 46)
+	top_dot.add_theme_stylebox_override("panel", SoftUiStyle.make_box(SoftUiStyle.SOFT_PILL, 23))
+	center_card.add_child(top_dot)
+
+	# Dos píldoras abajo a la izquierda
 	var cc_col := VBoxContainer.new()
+	cc_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cc_col.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	cc_col.offset_left = 38
+	cc_col.offset_bottom = -42
+	cc_col.offset_top = -142
+	cc_col.offset_right = 380
 	cc_col.alignment = BoxContainer.ALIGNMENT_END
-	cc_col.add_theme_constant_override("separation", 10)
-	cc_margin.add_child(cc_col)
+	cc_col.add_theme_constant_override("separation", 18)
+	center_card.add_child(cc_col)
 
-	var c1 := _make_pill(str(entry.get("title", "Primera Cápsula")), 160, 28)
+	var c1 := SoftUiStyle.make_pill_panel(str(entry.get("title", "Primera Cápsula")), 240, 40, 22)
 	c1.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	c1.pressed.connect(func(): _switch_to(Screen.CONFIG))
 	cc_col.add_child(c1)
 
-	var c2 := _make_pill("Nivel %d" % int(entry.get("order", 1)), 96, 28)
+	var c2 := SoftUiStyle.make_pill_panel("Nivel %d" % int(entry.get("order", 1)), 152, 40, 22)
 	c2.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	c2.pressed.connect(func(): _switch_to(Screen.CONFIG))
 	cc_col.add_child(c2)
 
-	# Dock inferior oscuro con 4 botones circulares + botón central de juego
-	var dock := PanelContainer.new()
-	dock.custom_minimum_size = Vector2(0, 96)
-	dock.add_theme_stylebox_override("panel", SoftUiStyle.make_top_rounded_box(SoftUiStyle.MATTE_CHARCOAL, 26))
-	outer.add_child(dock)
+	# Pestaña vertical inferior derecha con aro oscuro (igual que el Preview)
+	var tab_pill := Panel.new()
+	tab_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tab_pill.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	tab_pill.offset_left = -118
+	tab_pill.offset_right = -42
+	tab_pill.offset_top = -126
+	tab_pill.offset_bottom = 0
+	tab_pill.add_theme_stylebox_override("panel", SoftUiStyle.make_custom_box(SoftUiStyle.SOFT_PILL, 38, 38, 0, 0))
+	center_card.add_child(tab_pill)
+
+	var tab_ring := Panel.new()
+	tab_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tab_ring.position = Vector2(12, 12)
+	tab_ring.size = Vector2(52, 52)
+	tab_ring.add_theme_stylebox_override("panel", SoftUiStyle.make_box(SoftUiStyle.MATTE_CHARCOAL, 26, 4, SoftUiStyle.SOFT_PILL))
+	tab_pill.add_child(tab_ring)
+
+	_make_overlay_button(center_card, func(): _switch_to(Screen.CONFIG))
+
+	# Dock inferior oscuro con 4 círculos exactos + botón central flotante
+	var dock_wrap := Control.new()
+	dock_wrap.custom_minimum_size = Vector2(0, 152 + _safe_bottom_px())
+	outer.add_child(dock_wrap)
+
+	var dock_bar := PanelContainer.new()
+	dock_bar.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	dock_bar.offset_top = -(132 + _safe_bottom_px())
+	dock_bar.offset_bottom = 0
+	dock_bar.add_theme_stylebox_override("panel", SoftUiStyle.make_top_rounded_box(SoftUiStyle.MATTE_CHARCOAL, 44))
+	dock_wrap.add_child(dock_bar)
+
+	var dock_margin := MarginContainer.new()
+	dock_margin.add_theme_constant_override("margin_left", 36)
+	dock_margin.add_theme_constant_override("margin_right", 36)
+	dock_margin.add_theme_constant_override("margin_bottom", _safe_bottom_px())
+	dock_bar.add_child(dock_margin)
 
 	var dock_row := HBoxContainer.new()
-	dock_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	dock_row.add_theme_constant_override("separation", 24)
-	dock.add_child(dock_row)
+	dock_margin.add_child(dock_row)
 
-	var b_intro := _make_pill("", 34, 34)
+	var left_pair := HBoxContainer.new()
+	left_pair.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	left_pair.add_theme_constant_override("separation", 18)
+	dock_row.add_child(left_pair)
+
+	var b_intro := SoftUiStyle.make_circle_button(44, 72)
 	b_intro.pressed.connect(func(): _switch_to(Screen.INTRO))
-	dock_row.add_child(b_intro)
+	left_pair.add_child(b_intro)
 
-	var b_over := _make_pill("", 34, 34)
+	var b_over := SoftUiStyle.make_circle_button(44, 72)
 	b_over.pressed.connect(func(): _switch_to(Screen.OVERVIEW))
-	dock_row.add_child(b_over)
+	left_pair.add_child(b_over)
 
-	var b_play := _make_pill("", 68, 68)
-	b_play.pressed.connect(_start_selected_level)
-	dock_row.add_child(b_play)
+	var dock_spacer := Control.new()
+	dock_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	dock_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dock_row.add_child(dock_spacer)
 
-	var b_det := _make_pill("", 34, 34)
+	var right_pair := HBoxContainer.new()
+	right_pair.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	right_pair.add_theme_constant_override("separation", 18)
+	dock_row.add_child(right_pair)
+
+	var b_det := SoftUiStyle.make_circle_button(44, 72)
 	b_det.pressed.connect(func(): _switch_to(Screen.DETAIL))
-	dock_row.add_child(b_det)
+	right_pair.add_child(b_det)
 
-	var b_cfg := _make_pill("", 34, 34)
+	var b_cfg := SoftUiStyle.make_circle_button(44, 72)
 	b_cfg.pressed.connect(func(): _switch_to(Screen.CONFIG))
-	dock_row.add_child(b_cfg)
+	right_pair.add_child(b_cfg)
+
+	# Botón central grande circular flotando sobre el borde del dock
+	var play_center := CenterContainer.new()
+	play_center.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	play_center.offset_top = -18
+	play_center.offset_bottom = 114
+	play_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dock_wrap.add_child(play_center)
+
+	var b_play := SoftUiStyle.make_circle_button(122, 132, SoftUiStyle.SOFT_PILL)
+	b_play.pressed.connect(_start_selected_level)
+	play_center.add_child(b_play)
 
 
+# ---------------------------------------------------------------------------
+# PANTALLA 3: OVERVIEW HUB
+# ---------------------------------------------------------------------------
 func _build_overview_screen() -> void:
+	var frame := _make_root_frame()
 	var entry := _selected_entry()
+
 	var outer := VBoxContainer.new()
 	outer.set_anchors_preset(Control.PRESET_FULL_RECT)
 	outer.add_theme_constant_override("separation", 0)
-	_view_container.add_child(outer)
+	frame.add_child(outer)
 
 	var top_margin := MarginContainer.new()
 	top_margin.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	top_margin.add_theme_constant_override("margin_left", 20)
-	top_margin.add_theme_constant_override("margin_right", 20)
-	top_margin.add_theme_constant_override("margin_top", 52)
-	top_margin.add_theme_constant_override("margin_bottom", 20)
+	top_margin.add_theme_constant_override("margin_left", 32)
+	top_margin.add_theme_constant_override("margin_right", 32)
+	top_margin.add_theme_constant_override("margin_top", _safe_top_px())
+	top_margin.add_theme_constant_override("margin_bottom", 32)
 	outer.add_child(top_margin)
 
 	var top_box := Control.new()
 	top_margin.add_child(top_box)
 
-	var cover := _make_cover_rect(str(entry.get("id", "level_01")), 24)
+	var cover := _make_cover_rect(str(entry.get("id", "level_01")), 48)
 	cover.set_anchors_preset(Control.PRESET_FULL_RECT)
 	top_box.add_child(cover)
 
-	var exit_btn := _make_pill("X", 44, 44, SoftUiStyle.SOFT_GRAPHITE, SoftUiStyle.SOFT_PILL)
-	SoftUiStyle.style_flat_button(exit_btn, SoftUiStyle.SOFT_GRAPHITE, SoftUiStyle.SOFT_PILL, 12)
-	exit_btn.position = Vector2(10, 10)
+	var exit_btn := SoftUiStyle.make_squircle_button(64, 20, 88, Color(0.29, 0.29, 0.30, 0.88), "X", SoftUiStyle.SOFT_PILL, 30)
+	exit_btn.position = Vector2(14, 14)
 	exit_btn.pressed.connect(func(): _switch_to(Screen.MAIN_HUB))
 	top_box.add_child(exit_btn)
 
-	var det_btn := _make_pill("", 44, 44, SoftUiStyle.SOFT_GRAPHITE, SoftUiStyle.SOFT_PILL)
-	SoftUiStyle.style_flat_button(det_btn, SoftUiStyle.SOFT_GRAPHITE, SoftUiStyle.SOFT_PILL, 12)
+	var det_btn := SoftUiStyle.make_squircle_button(64, 20, 88, Color(0.29, 0.29, 0.30, 0.88))
 	det_btn.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	det_btn.offset_left = -54
-	det_btn.offset_right = -10
-	det_btn.offset_top = 10
-	det_btn.offset_bottom = 54
+	det_btn.offset_left = -102
+	det_btn.offset_right = -14
+	det_btn.offset_top = 14
+	det_btn.offset_bottom = 102
 	det_btn.pressed.connect(func(): _switch_to(Screen.DETAIL))
 	top_box.add_child(det_btn)
 
 	var bottom_sheet := PanelContainer.new()
 	bottom_sheet.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	bottom_sheet.add_theme_stylebox_override("panel", SoftUiStyle.make_top_rounded_box(SoftUiStyle.MID_GRAPHITE, 30))
+	bottom_sheet.add_theme_stylebox_override("panel", SoftUiStyle.make_top_rounded_box(SoftUiStyle.MID_GRAPHITE, 56))
 	outer.add_child(bottom_sheet)
 
 	var bm := MarginContainer.new()
-	bm.add_theme_constant_override("margin_left", 20)
-	bm.add_theme_constant_override("margin_right", 20)
-	bm.add_theme_constant_override("margin_top", 20)
-	bm.add_theme_constant_override("margin_bottom", 24)
+	bm.add_theme_constant_override("margin_left", 32)
+	bm.add_theme_constant_override("margin_right", 32)
+	bm.add_theme_constant_override("margin_top", 32)
+	bm.add_theme_constant_override("margin_bottom", _safe_bottom_px() + 16)
 	bottom_sheet.add_child(bm)
 
 	var bcol := VBoxContainer.new()
-	bcol.add_theme_constant_override("separation", 14)
+	bcol.add_theme_constant_override("separation", 24)
 	bm.add_child(bcol)
 
-	var hcard := _make_pill("BoxShell · %d/%d" % [_completed_count(), GameSession.catalog.size()], 0, 74, SoftUiStyle.SOFT_GRAPHITE, SoftUiStyle.SOFT_PILL)
-	SoftUiStyle.style_flat_button(hcard, SoftUiStyle.SOFT_GRAPHITE, SoftUiStyle.SOFT_PILL, 20, 1)
-	hcard.pressed.connect(func(): _switch_to(Screen.CONFIG))
+	# Tarjeta ancha superior
+	var hcard := PanelContainer.new()
+	hcard.custom_minimum_size = Vector2(0, 144)
+	hcard.add_theme_stylebox_override("panel", SoftUiStyle.make_box(SoftUiStyle.SOFT_GRAPHITE, 36, 2, Color(0.55, 0.55, 0.56, 0.45)))
 	bcol.add_child(hcard)
 
+	var hm := MarginContainer.new()
+	hm.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hm.add_theme_constant_override("margin_left", 32)
+	hm.add_theme_constant_override("margin_right", 32)
+	hm.add_theme_constant_override("margin_top", 26)
+	hm.add_theme_constant_override("margin_bottom", 26)
+	hcard.add_child(hm)
+
+	var hrow := HBoxContainer.new()
+	hrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hm.add_child(hrow)
+
+	var hleft := VBoxContainer.new()
+	hleft.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hleft.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	hleft.add_theme_constant_override("separation", 14)
+	hrow.add_child(hleft)
+	hleft.add_child(SoftUiStyle.make_pill_panel("BoxShell", 172, 40, 22))
+	var sub_p := SoftUiStyle.make_pill_panel("%d/%d" % [_completed_count(), GameSession.catalog.size()], 112, 32, 20)
+	sub_p.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	hleft.add_child(sub_p)
+
+	var hmid := VBoxContainer.new()
+	hmid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hmid.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	hmid.add_theme_constant_override("separation", 12)
+	hrow.add_child(hmid)
+	var b1 := SoftUiStyle.make_pill_panel("", 60, 16, 16)
+	b1.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	hmid.add_child(b1)
+	var b2 := SoftUiStyle.make_pill_panel("", 36, 16, 16)
+	b2.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	hmid.add_child(b2)
+
+	var hsq := Panel.new()
+	hsq.custom_minimum_size = Vector2(68, 68)
+	hsq.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	hsq.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hsq.add_theme_stylebox_override("panel", SoftUiStyle.make_box(SoftUiStyle.SOFT_PILL, 20))
+	hrow.add_child(hsq)
+
+	_make_overlay_button(hcard, func(): _switch_to(Screen.CONFIG))
+
+	# Dos tarjetas gemelas inferiores
 	var pair_row := HBoxContainer.new()
 	pair_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	pair_row.add_theme_constant_override("separation", 14)
+	pair_row.add_theme_constant_override("separation", 24)
 	bcol.add_child(pair_row)
 
-	var c_left := _make_pill("Shell 2D", 0, 0, SoftUiStyle.SOFT_GRAPHITE, SoftUiStyle.SOFT_PILL)
-	SoftUiStyle.style_flat_button(c_left, SoftUiStyle.SOFT_GRAPHITE, SoftUiStyle.SOFT_PILL, 22, 1)
-	c_left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	c_left.pressed.connect(func(): _switch_to(Screen.CONFIG))
-	pair_row.add_child(c_left)
-
-	var c_right := _make_pill("Shell 3D", 0, 0, SoftUiStyle.SOFT_GRAPHITE, SoftUiStyle.SOFT_PILL)
-	SoftUiStyle.style_flat_button(c_right, SoftUiStyle.SOFT_GRAPHITE, SoftUiStyle.SOFT_PILL, 22, 1)
-	c_right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	c_right.pressed.connect(func(): _switch_to(Screen.CONFIG))
-	pair_row.add_child(c_right)
+	pair_row.add_child(_make_overview_pair_card("Shell 2D", "%d cápsulas" % GameSession.catalog.size(), "Activa", "Local"))
+	pair_row.add_child(_make_overview_pair_card("Shell 3D", "Óptica", "Base", "Lista"))
 
 
+func _make_overview_pair_card(title: String, sub: String, foot_a: String, foot_b: String) -> Control:
+	var card := PanelContainer.new()
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card.add_theme_stylebox_override("panel", SoftUiStyle.make_box(SoftUiStyle.SOFT_GRAPHITE, 40, 2, Color(0.55, 0.55, 0.56, 0.45)))
+
+	var m := MarginContainer.new()
+	m.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	m.add_theme_constant_override("margin_left", 28)
+	m.add_theme_constant_override("margin_right", 28)
+	m.add_theme_constant_override("margin_top", 28)
+	m.add_theme_constant_override("margin_bottom", 28)
+	card.add_child(m)
+
+	var col := VBoxContainer.new()
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	m.add_child(col)
+
+	var top_c := VBoxContainer.new()
+	top_c.add_theme_constant_override("separation", 14)
+	col.add_child(top_c)
+	var tp1 := SoftUiStyle.make_pill_panel(title, 168, 40, 22)
+	tp1.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	top_c.add_child(tp1)
+	var tp2 := SoftUiStyle.make_pill_panel(sub, 136, 32, 20)
+	tp2.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	top_c.add_child(tp2)
+
+	var sp := Control.new()
+	sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(sp)
+
+	var bot_c := VBoxContainer.new()
+	bot_c.add_theme_constant_override("separation", 14)
+	col.add_child(bot_c)
+	var bp1 := SoftUiStyle.make_pill_panel(foot_a, 136, 32, 20)
+	bp1.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	bot_c.add_child(bp1)
+	var bp2 := SoftUiStyle.make_pill_panel(foot_b, 136, 32, 20)
+	bp2.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	bot_c.add_child(bp2)
+
+	_make_overlay_button(card, func(): _switch_to(Screen.CONFIG))
+	return card
+
+
+# ---------------------------------------------------------------------------
+# PANTALLA 4: CAPSULE DETAIL (Recorte L inferior izquierdo + Deslizar abajo)
+# ---------------------------------------------------------------------------
 func _build_detail_screen() -> void:
+	var frame := _make_root_frame()
 	var entry := _selected_entry()
+
 	_detail_sheet = VBoxContainer.new()
 	_detail_sheet.set_anchors_preset(Control.PRESET_FULL_RECT)
 	(_detail_sheet as VBoxContainer).add_theme_constant_override("separation", 0)
-	_view_container.add_child(_detail_sheet)
+	frame.add_child(_detail_sheet)
 
 	var handle_wrap := CenterContainer.new()
-	handle_wrap.custom_minimum_size = Vector2(0, 72)
+	handle_wrap.custom_minimum_size = Vector2(0, _safe_top_px() + 44)
 	_detail_sheet.add_child(handle_wrap)
 
-	var handle := _make_pill("", 56, 7, SoftUiStyle.SOFT_BORDER)
-	handle.pressed.connect(func(): _switch_to(Screen.MAIN_HUB))
-	handle_wrap.add_child(handle)
+	var handle_btn := Button.new()
+	handle_btn.custom_minimum_size = Vector2(180, 72)
+	SoftUiStyle.clear_button_chrome(handle_btn)
+	handle_btn.pressed.connect(func(): _switch_to(Screen.MAIN_HUB))
+	handle_wrap.add_child(handle_btn)
+
+	var hc := CenterContainer.new()
+	hc.set_anchors_preset(Control.PRESET_FULL_RECT)
+	hc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	handle_btn.add_child(hc)
+
+	var handle_bar := Panel.new()
+	handle_bar.custom_minimum_size = Vector2(88, 10)
+	handle_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	handle_bar.add_theme_stylebox_override("panel", SoftUiStyle.make_box(SoftUiStyle.SOFT_BORDER, 5))
+	hc.add_child(handle_bar)
 
 	var sheet := PanelContainer.new()
 	sheet.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	sheet.add_theme_stylebox_override("panel", SoftUiStyle.make_top_rounded_box(SoftUiStyle.MID_GRAPHITE, 30))
+	sheet.add_theme_stylebox_override("panel", SoftUiStyle.make_top_rounded_box(SoftUiStyle.MID_GRAPHITE, 56))
 	_detail_sheet.add_child(sheet)
 
 	var sm := MarginContainer.new()
-	sm.add_theme_constant_override("margin_left", 22)
-	sm.add_theme_constant_override("margin_right", 22)
-	sm.add_theme_constant_override("margin_top", 22)
-	sm.add_theme_constant_override("margin_bottom", 28)
+	sm.add_theme_constant_override("margin_left", 40)
+	sm.add_theme_constant_override("margin_right", 40)
+	sm.add_theme_constant_override("margin_top", 40)
+	sm.add_theme_constant_override("margin_bottom", _safe_bottom_px() + 24)
 	sheet.add_child(sm)
 
 	var scol := VBoxContainer.new()
-	scol.add_theme_constant_override("separation", 20)
+	scol.add_theme_constant_override("separation", 40)
 	sm.add_child(scol)
 
-	var cover := _make_cover_rect(str(entry.get("id", "level_01")), 24)
-	cover.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scol.add_child(cover)
+	# Tarjeta de portada con recorte L inferior izquierdo
+	var art_wrap := Control.new()
+	art_wrap.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scol.add_child(art_wrap)
 
-	var open_btn := _make_pill("#0%d · Abrir" % int(entry.get("order", 1)), 140, 38)
+	var cover := _make_cover_rect(str(entry.get("id", "level_01")), 48)
+	cover.set_anchors_preset(Control.PRESET_FULL_RECT)
+	art_wrap.add_child(cover)
+
+	var notch := Panel.new()
+	notch.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	notch.offset_left = 0
+	notch.offset_right = 216
+	notch.offset_top = -156
+	notch.offset_bottom = 0
+	notch.add_theme_stylebox_override("panel", SoftUiStyle.make_custom_box(SoftUiStyle.MID_GRAPHITE, 0, 44, 0, 0))
+	art_wrap.add_child(notch)
+
+	var notch_col := VBoxContainer.new()
+	notch_col.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	notch_col.offset_left = 0
+	notch_col.offset_right = 200
+	notch_col.offset_top = -136
+	notch_col.offset_bottom = -8
+	notch_col.alignment = BoxContainer.ALIGNMENT_END
+	notch_col.add_theme_constant_override("separation", 16)
+	art_wrap.add_child(notch_col)
+
+	var id_pill := SoftUiStyle.make_pill_panel("#0%d" % int(entry.get("order", 1)), 124, 40, 22)
+	id_pill.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	notch_col.add_child(id_pill)
+
+	var open_btn := _make_action_pill("Abrir", 164, 56, 24)
 	open_btn.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	open_btn.pressed.connect(func(): _switch_to(Screen.CONFIG))
-	scol.add_child(open_btn)
+	notch_col.add_child(open_btn)
 
+	# Filas de datos en 2 columnas sin revelar mecánicas
 	var info_row := HBoxContainer.new()
-	info_row.add_theme_constant_override("separation", 16)
+	info_row.add_theme_constant_override("separation", 24)
 	scol.add_child(info_row)
 
 	var left_col := VBoxContainer.new()
 	left_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	left_col.add_theme_constant_override("separation", 10)
+	left_col.add_theme_constant_override("separation", 22)
 	info_row.add_child(left_col)
 
 	var right_col := VBoxContainer.new()
 	right_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	right_col.add_theme_constant_override("separation", 10)
+	right_col.add_theme_constant_override("separation", 22)
 	info_row.add_child(right_col)
 
-	for lbl in ["Núcleo", "Modo", "Hechos", "Guardado"]:
-		var p := _make_pill(lbl, 96, 26)
+	for lbl in ["Núcleo", "Cápsula", "Hechos", "Guardado"]:
+		var p := SoftUiStyle.make_pill_panel(lbl, 168, 44, 22)
 		p.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		left_col.add_child(p)
 
 	var vals := [
 		str(entry.get("title", "Primera Cápsula")),
-		"---",
+		"#0%d" % int(entry.get("order", 1)),
 		"%d / %d" % [_completed_count(), GameSession.catalog.size()],
 		"Local",
 	]
 	for v in vals:
-		var p := _make_pill(v, 120, 26)
+		var p := SoftUiStyle.make_pill_panel(v, 208, 44, 22)
 		p.size_flags_horizontal = Control.SIZE_SHRINK_END
 		right_col.add_child(p)
 
 
+# ---------------------------------------------------------------------------
+# PANTALLA 5: LEVEL CONFIG
+# ---------------------------------------------------------------------------
 func _build_config_screen() -> void:
+	var frame := _make_root_frame()
 	var entry := _selected_entry()
+	var slots := ["2D", "3D", "Óptica"]
+
 	var outer := VBoxContainer.new()
 	outer.set_anchors_preset(Control.PRESET_FULL_RECT)
-	outer.add_theme_constant_override("separation", 16)
-	_view_container.add_child(outer)
+	outer.add_theme_constant_override("separation", 24)
+	frame.add_child(outer)
+
+	# Cabecera oscura con recorte L inferior izquierdo
+	var header_wrap := Control.new()
+	header_wrap.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	header_wrap.size_flags_stretch_ratio = 0.88
+	outer.add_child(header_wrap)
 
 	var header := PanelContainer.new()
-	header.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	header.add_theme_stylebox_override("panel", SoftUiStyle.make_box(SoftUiStyle.MATTE_CHARCOAL, 28))
-	outer.add_child(header)
+	header.set_anchors_preset(Control.PRESET_FULL_RECT)
+	header.add_theme_stylebox_override("panel", SoftUiStyle.make_custom_box(SoftUiStyle.MATTE_CHARCOAL, 0, 0, 48, 48))
+	header_wrap.add_child(header)
 
 	var hm := MarginContainer.new()
-	hm.add_theme_constant_override("margin_left", 24)
-	hm.add_theme_constant_override("margin_right", 24)
-	hm.add_theme_constant_override("margin_top", 52)
-	hm.add_theme_constant_override("margin_bottom", 24)
+	hm.add_theme_constant_override("margin_left", 40)
+	hm.add_theme_constant_override("margin_right", 40)
+	hm.add_theme_constant_override("margin_top", _safe_top_px())
+	hm.add_theme_constant_override("margin_bottom", 40)
 	header.add_child(hm)
 
 	var hcol := VBoxContainer.new()
-	hcol.add_theme_constant_override("separation", 18)
+	hcol.add_theme_constant_override("separation", 28)
 	hm.add_child(hcol)
 
 	var top_btns := HBoxContainer.new()
 	hcol.add_child(top_btns)
 
-	var exit_btn := _make_pill("X", 44, 44)
-	SoftUiStyle.style_flat_button(exit_btn, SoftUiStyle.SOFT_PILL, SoftUiStyle.MATTE_CHARCOAL, 12)
+	var exit_btn := SoftUiStyle.make_squircle_button(60, 18, 84, SoftUiStyle.SOFT_PILL, "X", SoftUiStyle.MATTE_CHARCOAL, 28)
 	exit_btn.pressed.connect(func(): _switch_to(Screen.MAIN_HUB))
 	top_btns.add_child(exit_btn)
 
@@ -447,35 +802,86 @@ func _build_config_screen() -> void:
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top_btns.add_child(spacer)
 
-	var det_btn := _make_pill("", 44, 44)
-	SoftUiStyle.style_flat_button(det_btn, SoftUiStyle.SOFT_PILL, SoftUiStyle.MATTE_CHARCOAL, 12)
+	var det_btn := SoftUiStyle.make_squircle_button(60, 18, 84, SoftUiStyle.SOFT_PILL)
 	det_btn.pressed.connect(func(): _switch_to(Screen.DETAIL))
 	top_btns.add_child(det_btn)
 
-	var t_pill := _make_pill(str(entry.get("title", "Cápsula")), 180, 28)
+	var t_pill := SoftUiStyle.make_pill_panel(str(entry.get("title", "Cápsula")), 300, 44, 22)
 	t_pill.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	hcol.add_child(t_pill)
 
+	var sub_pill := SoftUiStyle.make_pill_panel("Cápsula #0%d" % int(entry.get("order", 1)), 190, 36, 20)
+	sub_pill.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	hcol.add_child(sub_pill)
+
+	# Recorte escalonado inferior izquierdo con 2 píldoras
+	var notch := Panel.new()
+	notch.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	notch.offset_left = 0
+	notch.offset_right = 200
+	notch.offset_top = -148
+	notch.offset_bottom = 0
+	notch.add_theme_stylebox_override("panel", SoftUiStyle.make_custom_box(SoftUiStyle.MID_GRAPHITE, 0, 44, 0, 0))
+	header_wrap.add_child(notch)
+
+	var notch_col := VBoxContainer.new()
+	notch_col.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	notch_col.offset_left = 40
+	notch_col.offset_right = 200
+	notch_col.offset_top = -126
+	notch_col.offset_bottom = -16
+	notch_col.alignment = BoxContainer.ALIGNMENT_END
+	notch_col.add_theme_constant_override("separation", 14)
+	header_wrap.add_child(notch_col)
+
+	var np1 := SoftUiStyle.make_pill_panel("0%d" % int(entry.get("order", 1)), 84, 32, 20)
+	np1.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	notch_col.add_child(np1)
+
+	var np2 := SoftUiStyle.make_pill_panel(slots[selected_shell_slot], 112, 40, 22)
+	np2.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	notch_col.add_child(np2)
+
+	# Cuerpo de selección
 	var body_m := MarginContainer.new()
 	body_m.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	body_m.add_theme_constant_override("margin_left", 24)
-	body_m.add_theme_constant_override("margin_right", 24)
-	body_m.add_theme_constant_override("margin_bottom", 32)
+	body_m.size_flags_stretch_ratio = 1.25
+	body_m.add_theme_constant_override("margin_left", 40)
+	body_m.add_theme_constant_override("margin_right", 40)
+	body_m.add_theme_constant_override("margin_bottom", _safe_bottom_px() + 16)
 	outer.add_child(body_m)
 
 	var bcol := VBoxContainer.new()
-	bcol.add_theme_constant_override("separation", 16)
+	bcol.add_theme_constant_override("separation", 24)
 	body_m.add_child(bcol)
 
-	# 3 botones de módulo Shell sin especificar qué pasará en el nivel
+	var info_sec := VBoxContainer.new()
+	info_sec.add_theme_constant_override("separation", 14)
+	bcol.add_child(info_sec)
+	var lbl_cap := SoftUiStyle.make_pill_panel("Cápsula", 172, 36, 20)
+	lbl_cap.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	info_sec.add_child(lbl_cap)
+	info_sec.add_child(SoftUiStyle.make_pill_panel(str(entry.get("title", "BoxShell")), 0, 36, 20))
+	info_sec.add_child(SoftUiStyle.make_pill_panel("", 0, 26, 18))
+
+	var shell_sec := VBoxContainer.new()
+	shell_sec.add_theme_constant_override("separation", 18)
+	bcol.add_child(shell_sec)
+	var lbl_sh := SoftUiStyle.make_pill_panel("Shell", 164, 36, 20)
+	lbl_sh.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	shell_sec.add_child(lbl_sh)
+
 	var slot_row := HBoxContainer.new()
-	slot_row.add_theme_constant_override("separation", 12)
-	bcol.add_child(slot_row)
-	var slots := ["2D", "3D", "Óptica"]
+	slot_row.add_theme_constant_override("separation", 20)
+	shell_sec.add_child(slot_row)
 	for i in range(slots.size()):
-		var sb := _make_pill(slots[i], 0, 64, SoftUiStyle.MATTE_CHARCOAL, SoftUiStyle.SOFT_PILL)
-		SoftUiStyle.style_flat_button(sb, SoftUiStyle.MATTE_CHARCOAL, SoftUiStyle.SOFT_PILL, 16, 2 if i == selected_shell_slot else 0)
+		var sb := Button.new()
+		sb.text = slots[i]
+		sb.custom_minimum_size = Vector2(0, 114)
 		sb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		sb.add_theme_font_size_override("font_size", 26)
+		var fg := SoftUiStyle.SOFT_PILL if i == selected_shell_slot else Color(0.875, 0.875, 0.875, 0.55)
+		SoftUiStyle.style_flat_button(sb, SoftUiStyle.MATTE_CHARCOAL, fg, 28, 3 if i == selected_shell_slot else 0)
 		var s_idx := i
 		sb.pressed.connect(func():
 			selected_shell_slot = s_idx
@@ -483,30 +889,55 @@ func _build_config_screen() -> void:
 		)
 		slot_row.add_child(sb)
 
-	# Cuadros de selección de nivel
+	var lvl_sec := VBoxContainer.new()
+	lvl_sec.add_theme_constant_override("separation", 18)
+	bcol.add_child(lvl_sec)
+	var lbl_lv := SoftUiStyle.make_pill_panel("Niveles", 136, 36, 20)
+	lbl_lv.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	lvl_sec.add_child(lbl_lv)
+
+	var lvl_scroll := ScrollContainer.new()
+	lvl_scroll.custom_minimum_size = Vector2(0, 102)
+	lvl_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	lvl_sec.add_child(lvl_scroll)
+
 	var lvl_row := HBoxContainer.new()
-	lvl_row.add_theme_constant_override("separation", 10)
-	bcol.add_child(lvl_row)
-	for i in range(GameSession.catalog.size()):
-		var lvl: Dictionary = GameSession.catalog[i]
-		var lb := _make_pill("%d" % int(lvl.get("order", i + 1)), 54, 54, SoftUiStyle.MATTE_CHARCOAL, SoftUiStyle.SOFT_PILL)
-		SoftUiStyle.style_flat_button(lb, SoftUiStyle.MATTE_CHARCOAL, SoftUiStyle.SOFT_PILL, 14, 2 if i == GameSession.selected_level_index else 0)
-		var l_idx := i
-		lb.pressed.connect(func():
-			GameSession.selected_level_index = l_idx
-			_render_screen()
-		)
+	lvl_row.add_theme_constant_override("separation", 18)
+	lvl_scroll.add_child(lvl_row)
+	var total_slots := maxi(6, GameSession.catalog.size())
+	for i in range(total_slots):
+		var exists := i < GameSession.catalog.size()
+		var lb := Button.new()
+		lb.custom_minimum_size = Vector2(96, 96)
+		lb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		lb.add_theme_font_size_override("font_size", 26)
+		if exists:
+			var lvl: Dictionary = GameSession.catalog[i]
+			lb.text = "%d" % int(lvl.get("order", i + 1))
+			SoftUiStyle.style_flat_button(lb, SoftUiStyle.MATTE_CHARCOAL, SoftUiStyle.SOFT_PILL, 24, 3 if i == GameSession.selected_level_index else 0)
+			var l_idx := i
+			lb.pressed.connect(func():
+				GameSession.selected_level_index = l_idx
+				_render_screen()
+			)
+		else:
+			lb.disabled = true
+			SoftUiStyle.style_flat_button(lb, Color(0.176, 0.176, 0.184, 0.5), SoftUiStyle.SOFT_PILL, 24)
 		lvl_row.add_child(lb)
 
+	var sp_bot := Control.new()
+	sp_bot.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	bcol.add_child(sp_bot)
+
 	var cta_row := HBoxContainer.new()
-	cta_row.add_theme_constant_override("separation", 14)
+	cta_row.add_theme_constant_override("separation", 24)
 	bcol.add_child(cta_row)
 
-	var close_circle := _make_pill("X", 54, 54)
+	var close_circle := SoftUiStyle.make_circle_button(96, 96, SoftUiStyle.SOFT_PILL, "X", SoftUiStyle.MATTE_CHARCOAL, 32)
 	close_circle.pressed.connect(func(): _switch_to(Screen.MAIN_HUB))
 	cta_row.add_child(close_circle)
 
-	var play_pill := _make_pill("Jugar", 0, 54)
+	var play_pill := _make_action_pill("Jugar", 0, 96, 28, SoftUiStyle.SOFT_PILL, SoftUiStyle.MATTE_CHARCOAL, false)
 	play_pill.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	play_pill.pressed.connect(_start_selected_level)
 	cta_row.add_child(play_pill)
@@ -520,7 +951,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_detail_drag_active = true
 			_detail_drag_y = 0.0
 		else:
-			if _detail_drag_active and _detail_drag_y >= 120.0:
+			if _detail_drag_active and _detail_drag_y >= 220.0:
 				_switch_to(Screen.MAIN_HUB)
 			else:
 				_detail_sheet.position.y = 0.0

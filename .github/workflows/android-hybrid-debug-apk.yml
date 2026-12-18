@@ -1,0 +1,72 @@
+name: BoxShell Android Hybrid Debug APK
+
+on:
+  push:
+    branches:
+      - main
+      - master
+    paths:
+      - "app/**"
+      - "gradle/**"
+      - "build.gradle.kts"
+      - "settings.gradle.kts"
+      - ".github/workflows/android-hybrid-debug-apk.yml"
+  workflow_dispatch:
+
+jobs:
+  build-hybrid-debug-apk:
+    name: Build BoxShell Hybrid Debug APK (Compose + Bridge)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK & accept licenses
+        uses: android-actions/setup-android@v3
+
+      - name: Ensure debug.keystore exists for debugConfig signing
+        run: |
+          if [ ! -f "debug.keystore" ]; then
+            keytool -genkeypair -v \
+              -keystore debug.keystore \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.3.1"
+
+      - name: Build Debug APK
+        run: |
+          if [ -f "./gradlew" ]; then
+            chmod +x ./gradlew
+            ./gradlew :app:assembleDebug --stacktrace
+          else
+            gradle :app:assembleDebug --stacktrace
+          fi
+
+      - name: Rename APK for clarity
+        run: |
+          ls -lh app/build/outputs/apk/debug/
+          cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/BoxShell-Hybrid-debug.apk
+
+      - name: Upload downloadable Debug APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BoxShell-Hybrid-Debug-APK
+          path: app/build/outputs/apk/debug/BoxShell-Hybrid-debug.apk
+          retention-days: 30

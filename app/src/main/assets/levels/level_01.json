@@ -2,10 +2,10 @@
   "id": "level_01",
   "order": 1,
   "title": "Primera Cápsula",
-  "subtitle": "Calibración básica del contenedor 2D",
+  "subtitle": "",
   "shellMode": "MODE_2D",
   "baseRule": "NORMAL",
-  "baseRuleDescription": "Empuja el núcleo blanco hasta el puerto objetivo.",
+  "baseRuleDescription": "",
   "ruleBreak": null,
   "grid": [
     "######",

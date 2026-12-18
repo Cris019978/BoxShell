@@ -308,7 +308,7 @@ fun LevelConfigScreen(
                 modifier = Modifier.widthIn(min = 156.dp),
               )
               SoftPillBar(
-                text = "Modo ${shellSlots.getOrElse(selectedShellSlot) { "2D" }}",
+                text = "Cápsula #0${currentLevel?.order ?: 1}",
                 height = 18.dp,
                 modifier = Modifier.widthIn(min = 90.dp),
               )
@@ -342,15 +342,14 @@ fun LevelConfigScreen(
         verticalArrangement = Arrangement.SpaceBetween,
       ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-          SoftPillBar(text = "Regla", height = 18.dp, modifier = Modifier.widthIn(min = 86.dp))
+          SoftPillBar(text = "Cápsula", height = 18.dp, modifier = Modifier.widthIn(min = 86.dp))
           SoftPillBar(
-            text = currentLevel?.baseRuleDescription ?: "Lleva el núcleo al puerto.",
+            text = currentLevel?.title ?: "BoxShell",
             height = 18.dp,
             modifier = Modifier.fillMaxWidth(),
           )
           SoftPillBar(
-            text = currentLevel?.subtitle ?: "Contenedor Shell",
-            height = 18.dp,
+            height = 14.dp,
             modifier = Modifier.fillMaxWidth(),
           )
         }

@@ -28,6 +28,14 @@ func _ready() -> void:
 	if not state.rule_engine.rule_broken.is_connected(RuleBreakOverlay.play_flash):
 		state.rule_engine.rule_broken.connect(RuleBreakOverlay.play_flash)
 
+	$Background.color = SoftUiStyle.MID_GRAPHITE
+	$TopBar/BackButton.text = "X"
+	SoftUiStyle.style_flat_button($TopBar/BackButton, SoftUiStyle.SOFT_PILL, SoftUiStyle.MATTE_CHARCOAL, 12)
+	SoftUiStyle.style_flat_button(undo_btn, SoftUiStyle.SOFT_PILL, SoftUiStyle.MATTE_CHARCOAL, 50)
+	SoftUiStyle.style_flat_button(reset_btn, SoftUiStyle.MATTE_CHARCOAL, SoftUiStyle.SOFT_PILL, 50)
+	for btn in [$Controls/DPad/UpRow/UpButton, $Controls/DPad/BottomRow/LeftButton, $Controls/DPad/BottomRow/DownButton, $Controls/DPad/BottomRow/RightButton]:
+		SoftUiStyle.style_flat_button(btn, SoftUiStyle.MATTE_CHARCOAL, SoftUiStyle.SOFT_PILL, 32)
+
 	state.setup(level_data)
 	_mount_shell_module()
 	_refresh_hud()

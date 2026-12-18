@@ -425,11 +425,11 @@ fun CapsuleDetailScreen(
         Spacer(modifier = Modifier.height(22.dp))
 
         // Dos columnas de 4 píldoras sin cortes de texto
-        val leftLabels = listOf("Núcleo", "Modo", "Hechos", "Guardado")
+        val leftLabels = listOf("Núcleo", "Cápsula", "Hechos", "Guardado")
         val rightValues =
           listOf(
             level?.title ?: "Primera Cápsula",
-            "2D",
+            "#0${level?.order ?: 1}",
             "$completedCount / $levelsCount",
             "Local",
           )

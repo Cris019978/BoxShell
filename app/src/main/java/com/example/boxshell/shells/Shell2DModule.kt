@@ -80,14 +80,14 @@ object Shell2DModule : PuzzleShellModule {
     LaunchedEffect(ruleBreakEffectKey) {
       if (ruleBreakEffectKey > 0) {
         glitchFlash.snapTo(1f)
-        shakeOffset.snapTo(14f)
+        shakeOffset.snapTo(10f)
         shakeOffset.animateTo(
           targetValue = 0f,
-          animationSpec = spring(dampingRatio = 0.25f, stiffness = 700f),
+          animationSpec = spring(dampingRatio = 0.35f, stiffness = 750f),
         )
         glitchFlash.animateTo(
           targetValue = 0f,
-          animationSpec = tween(durationMillis = 550, easing = FastOutSlowInEasing),
+          animationSpec = tween(durationMillis = 250, easing = FastOutSlowInEasing),
         )
       }
     }
@@ -121,13 +121,11 @@ object Shell2DModule : PuzzleShellModule {
     val aspectRatio =
       if (level.height > 0) level.width.toFloat() / level.height.toFloat() else 1f
 
-    val borderColor =
-      if (snapshot.isRuleBroken) MaterialTheme.colorScheme.tertiary
-      else MaterialTheme.colorScheme.outline
+    val borderColor = MaterialTheme.colorScheme.outline
 
     val primaryColor = MaterialTheme.colorScheme.primary
     val secondaryColor = MaterialTheme.colorScheme.secondary
-    val tertiaryColor = MaterialTheme.colorScheme.tertiary
+    val tertiaryColor = Color(0xFFFF182C)
     val surfaceColor = MaterialTheme.colorScheme.surfaceContainerLowest
 
     var dragAccumX by remember { mutableFloatStateOf(0f) }
@@ -150,7 +148,7 @@ object Shell2DModule : PuzzleShellModule {
             .clip(RoundedCornerShape(20.dp))
             .background(surfaceColor)
             .border(
-              width = if (snapshot.isRuleBroken) 2.dp else 1.dp,
+              width = 1.dp,
               color = borderColor,
               shape = RoundedCornerShape(20.dp),
             )
@@ -245,8 +243,7 @@ object Shell2DModule : PuzzleShellModule {
                 }
                 TileType.TRIGGER_NODE -> {
                   val center = Offset(left + cellSize / 2f, top + cellSize / 2f)
-                  val activeColor =
-                    if (snapshot.isRuleBroken) tertiaryColor else secondaryColor
+                  val activeColor = secondaryColor
                   val diamond =
                     Path().apply {
                       val r = cellSize * 0.28f
@@ -325,47 +322,30 @@ object Shell2DModule : PuzzleShellModule {
             )
           }
 
-          // 3. Dibujar Jugador (emblema hexagonal BoxShell)
+          // 3. Dibujar Jugador (emblema hexagonal BoxShell, sin revelar cambio de regla)
           val px = originX + (animatedPlayerX + 0.5f) * cellSize
           val py = originY + (animatedPlayerY + 0.5f) * cellSize
           val playerRadius = cellSize * 0.34f
-          val playerColor =
-            if (snapshot.activeRule == ActiveRule.INVERT_CONTROLS) tertiaryColor
-            else Color.White
           drawHexagonPlayer(
             center = Offset(px, py),
             radius = playerRadius,
-            fillColor = playerColor,
+            fillColor = Color.White,
             accentColor = Color(0xFF09090C),
           )
 
-          // 4. Efecto visual de fractura de regla ("Glitch" + onda expansiva)
+          // 4. Solo destello rojo breve cuando se dispara (75% de probabilidad)
           val flashAlpha = glitchFlash.value
           if (flashAlpha > 0.01f) {
             drawRect(
               brush =
-                Brush.linearGradient(
+                Brush.radialGradient(
                   colors =
                     listOf(
-                      tertiaryColor.copy(alpha = 0.35f * flashAlpha),
-                      secondaryColor.copy(alpha = 0.25f * flashAlpha),
-                      Color.Transparent,
+                      tertiaryColor.copy(alpha = 0.28f * flashAlpha),
+                      tertiaryColor.copy(alpha = 0.55f * flashAlpha),
                     ),
                 ),
             )
-            val scanCount = 6
-            for (i in 0 until scanCount) {
-              val yPos = size.height * ((i + 0.5f) / scanCount)
-              drawLine(
-                color =
-                  (if (i % 2 == 0) tertiaryColor else secondaryColor).copy(
-                    alpha = 0.7f * flashAlpha,
-                  ),
-                start = Offset(0f, yPos),
-                end = Offset(size.width, yPos),
-                strokeWidth = 3f,
-              )
-            }
           }
         }
       }

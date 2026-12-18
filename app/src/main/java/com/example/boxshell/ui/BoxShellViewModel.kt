@@ -10,6 +10,7 @@ import com.example.boxshell.core.LocalLevelLoader
 import com.example.boxshell.core.LocalProgressStore
 import com.example.boxshell.core.MoveDirection
 import com.example.boxshell.core.SaveProgress
+import kotlin.random.Random
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -117,13 +118,14 @@ class BoxShellViewModel(application: Application) : AndroidViewModel(application
 
     val level = manager.level
     val currentEffectKey = _uiState.value.ruleBreakEffectKey
+    val shouldFlash = outcome.ruleJustBroke && Random.nextFloat() >= 0.25f
     _uiState.update {
       it.copy(
         activeSnapshot = outcome.snapshot,
         canUndo = manager.canUndo,
         historyDepth = manager.historyDepth,
         isLevelCompleted = outcome.levelCompleted,
-        ruleBreakEffectKey = if (outcome.ruleJustBroke) currentEffectKey + 1 else currentEffectKey,
+        ruleBreakEffectKey = if (shouldFlash) currentEffectKey + 1 else currentEffectKey,
       )
     }
 

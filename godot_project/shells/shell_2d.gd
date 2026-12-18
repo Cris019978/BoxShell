@@ -81,10 +81,8 @@ func _draw() -> void:
 	var origin := Vector2((view_size.x - board_w) * 0.5, (view_size.y - board_h) * 0.5)
 
 	var rules: Dictionary = snapshot.get("rules", {})
-	var move_rules: Dictionary = rules.get("movement", {})
 	var collision_rules: Dictionary = rules.get("collision", {})
-	var rule_broken := bool(snapshot.get("rule_broken", false))
-	var border_col := Color("#FF2E54") if rule_broken else Color("#2D3142")
+	var border_col := Color("#2D3142")
 
 	draw_rect(Rect2(origin - Vector2(10, 10), Vector2(board_w + 20, board_h + 20)), Color("#090A0E"), true)
 	draw_rect(Rect2(origin - Vector2(10, 10), Vector2(board_w + 20, board_h + 20)), border_col, false, 3.0)
@@ -114,7 +112,7 @@ func _draw() -> void:
 				draw_arc(center, cell * 0.28, 0.0, TAU, 24, Color("#00E5FF"), 3.0)
 			elif ch == "T":
 				var center := cell_pos + Vector2(cell * 0.5, cell * 0.5)
-				var t_col := Color("#FF2E54") if rule_broken else Color("#00E5FF")
+				var t_col := Color("#00E5FF")
 				var r := cell * 0.26
 				var pts := PackedVector2Array([
 					center + Vector2(0, -r),
@@ -146,8 +144,7 @@ func _draw() -> void:
 
 	var p: Vector3i = snapshot.get("player", Vector3i(1, 1, 0))
 	var p_center := origin + Vector2((p.x + 0.5) * cell, (p.y + 0.5) * cell)
-	var inverted := bool(move_rules.get("invert_controls", false)) or bool(move_rules.get("invert_horizontal", false))
-	var p_col := Color("#FF2E54") if inverted else Color.WHITE
+	var p_col := Color.WHITE
 	var hex_pts := PackedVector2Array()
 	for i in range(6):
 		var angle := deg_to_rad(60.0 * i - 90.0)

@@ -18,6 +18,8 @@ func _ready() -> void:
 
 
 func play_flash(_event: Dictionary = {}) -> void:
+	if randf() < 0.25:
+		return
 	flash_rect.visible = true
 	anim_player.stop()
 	anim_player.play("rule_break_flash")

@@ -1,8 +1,8 @@
 extends Node
 
-## Autoload ligero para compartir niveles cargados y progreso entre pantallas.
+## Autoload ligero que mantiene solo el catálogo indexado (+50 niveles sin cargar mallas/grillas en memoria).
 
-var levels: Array[Dictionary] = []
+var catalog: Array[Dictionary] = []
 var progress: Dictionary = {}
 var selected_level_index: int = 0
 
@@ -12,12 +12,13 @@ func _ready() -> void:
 
 
 func reload_data() -> void:
-	levels = LevelLoader.load_all_levels()
+	catalog = LevelLoader.load_catalog()
 	progress = SaveManager.load_progress()
 
 
-func get_selected_level() -> Dictionary:
-	if levels.is_empty():
+func get_selected_level_data() -> Dictionary:
+	if catalog.is_empty():
 		return {}
-	selected_level_index = clampi(selected_level_index, 0, levels.size() - 1)
-	return levels[selected_level_index]
+	selected_level_index = clampi(selected_level_index, 0, catalog.size() - 1)
+	var entry: Dictionary = catalog[selected_level_index]
+	return LevelLoader.load_level_from_path(str(entry.get("path", "")))

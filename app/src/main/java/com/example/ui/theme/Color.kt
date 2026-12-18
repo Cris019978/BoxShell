@@ -2,13 +2,13 @@ package com.example.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-val VoidBlack = Color(0xFF000000)
-val ObsidianBg = Color(0xFF07080B)
-val SurfaceLow = Color(0xFF11131B)
-val SurfaceCard = Color(0xFF181B25)
-val SurfaceHigh = Color(0xFF222634)
-val IvoryInk = Color(0xFFF4F5F7)
-val MutedSlate = Color(0xFF9EA4B8)
-val OutlineSteel = Color(0xFF2D3142)
-val CyberCyan = Color(0xFF00E5FF)
-val AnomalyCrimson = Color(0xFFFF2E54)
+// Paleta suave monocromática basada exactamente en las dos imágenes de referencia
+val MatteCharcoal = Color(0xFF2D2D2F)
+val DeepCharcoal = Color(0xFF242426)
+val MidGraphite = Color(0xFF606062)
+val SoftGraphite = Color(0xFF4A4A4D)
+val ElevatedGraphite = Color(0xFF525255)
+val SoftPillLight = Color(0xFFDFDFDF)
+val MutedPillText = Color(0xFF9E9EA2)
+val SoftBorder = Color(0xFF8C8C90)
+val RuleAccent = Color(0xFFE05263)

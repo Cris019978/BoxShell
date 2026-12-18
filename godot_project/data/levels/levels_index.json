@@ -1,7 +1,40 @@
 {
+  "schemaVersion": 2,
   "levels": [
-    "levels/level_01.json",
-    "levels/level_02.json",
-    "levels/level_03.json"
+    {
+      "id": "level_01",
+      "order": 1,
+      "title": "Primera Cápsula",
+      "shellType": "2D",
+      "path": "levels/level_01.json"
+    },
+    {
+      "id": "level_02",
+      "order": 2,
+      "title": "Fractura de Control",
+      "shellType": "2D",
+      "path": "levels/level_02.json"
+    },
+    {
+      "id": "level_03",
+      "order": 3,
+      "title": "Muro Permeable",
+      "shellType": "2D",
+      "path": "levels/level_03.json"
+    },
+    {
+      "id": "level_04_3d",
+      "order": 4,
+      "title": "Cubo Orbital",
+      "shellType": "3D",
+      "path": "levels/level_04_3d.json"
+    },
+    {
+      "id": "level_05_illusion",
+      "order": 5,
+      "title": "Puente Imposible",
+      "shellType": "OPTICAL_ILLUSION",
+      "path": "levels/level_05_illusion.json"
+    }
   ]
 }

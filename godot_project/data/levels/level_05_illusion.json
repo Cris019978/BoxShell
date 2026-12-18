@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 2,
+  "id": "level_05_illusion",
+  "order": 5,
+  "title": "Puente Imposible",
+  "shellType": "OPTICAL_ILLUSION",
+  "camera": {
+    "initialYawDeg": 15.0,
+    "pitchDeg": 28.0,
+    "fov": 22.0
+  },
+  "illusion": {
+    "segments": [
+      { "pos": [-1.8, 0.0, -1.8], "size": [1.8, 0.45, 0.7] },
+      { "pos": [1.8, 0.0, 1.8], "size": [1.8, 0.45, 0.7] }
+    ],
+    "goalMarker": [0.0, 0.55, 0.0]
+  },
+  "rules": {
+    "movement": { "step_size": 1, "invert_controls": false },
+    "collision": { "phase_barriers": false, "solid_walls": true },
+    "space_bounds": { "wrap_around": false, "camera_yaw_step": 15.0, "lock_camera": false },
+    "win_condition": {
+      "type": "OPTICAL_ALIGNMENT",
+      "target_yaw_deg": 45.0,
+      "tolerance_deg": 10.0
+    }
+  },
+  "triggers": [
+    {
+      "id": "snap_perspective_trigger",
+      "once": true,
+      "when": { "type": "ON_CAMERA_ANGLE", "target_deg": 45.0, "tolerance_deg": 10.0 },
+      "mutations": {
+        "space_bounds.lock_camera": true
+      }
+    }
+  ],
+  "layers": [
+    [
+      "#####",
+      "#P.G#",
+      "#####"
+    ]
+  ]
+}

@@ -1,6 +1,6 @@
 extends Control
 
-## Menú principal local de BoxShell con el logo oficial, progreso guardado y lista de cápsulas.
+## Menú principal escalable para +50 niveles leyendo el catálogo ligero en GameSession.
 
 @onready var progress_label: Label = $Scroll/VBox/HeaderCard/HBox/InfoVBox/ProgressLabel
 @onready var levels_box: VBoxContainer = $Scroll/VBox/LevelsList
@@ -17,24 +17,30 @@ func _populate_levels() -> void:
 
 	var records: Dictionary = GameSession.progress.get("records", {})
 	var completed := 0
-	for lvl in GameSession.levels:
-		var rec: Dictionary = records.get(str(lvl.get("id", "")), {})
+	for entry in GameSession.catalog:
+		var rec: Dictionary = records.get(str(entry.get("id", "")), {})
 		if bool(rec.get("completed", false)):
 			completed += 1
 
-	progress_label.text = "%d / %d completados · 100%% Local" % [completed, GameSession.levels.size()]
+	progress_label.text = "%d / %d completados · 100%% Local" % [completed, GameSession.catalog.size()]
 
-	for i in range(GameSession.levels.size()):
-		var lvl: Dictionary = GameSession.levels[i]
-		var rec: Dictionary = records.get(str(lvl.get("id", "")), {})
+	for i in range(GameSession.catalog.size()):
+		var entry: Dictionary = GameSession.catalog[i]
+		var rec: Dictionary = records.get(str(entry.get("id", "")), {})
 		var is_done := bool(rec.get("completed", false))
 		var best = rec.get("best_moves", null)
+		var shell_tag := str(entry.get("shellType", "2D"))
 
 		var btn := Button.new()
-		btn.custom_minimum_size = Vector2(0, 84)
-		btn.add_theme_font_size_override("font_size", 22)
-		var suffix := " ✓ (Récord: %d)" % int(best) if is_done and best != null else ""
-		btn.text = "%02d · %s%s" % [int(lvl.get("order", i + 1)), str(lvl.get("title", "")), suffix]
+		btn.custom_minimum_size = Vector2(0, 80)
+		btn.add_theme_font_size_override("font_size", 20)
+		var suffix := " ✓ (%d)" % int(best) if is_done and best != null else ""
+		btn.text = "%02d [%s] · %s%s" % [
+			int(entry.get("order", i + 1)),
+			shell_tag,
+			str(entry.get("title", "")),
+			suffix,
+		]
 		btn.pressed.connect(func(): _open_level(i))
 		levels_box.add_child(btn)
 

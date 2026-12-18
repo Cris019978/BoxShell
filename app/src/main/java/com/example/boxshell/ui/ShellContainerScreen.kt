@@ -2,11 +2,9 @@ package com.example.boxshell.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,40 +20,34 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.filled.Undo
-import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.boxshell.core.LevelDefinition
 import com.example.boxshell.core.LevelSnapshot
 import com.example.boxshell.core.MoveDirection
 import com.example.boxshell.shells.ShellRegistry
+import com.example.ui.theme.MatteCharcoal
+import com.example.ui.theme.MidGraphite
+import com.example.ui.theme.SoftPillLight
 
 @Composable
 fun ShellContainerScreen(
@@ -77,33 +69,11 @@ fun ShellContainerScreen(
 
   val shellModule = ShellRegistry.resolve(level.shellMode)
 
-  val ruleBorderColor by
-    animateColorAsState(
-      targetValue =
-        if (snapshot.isRuleBroken) MaterialTheme.colorScheme.tertiary
-        else MaterialTheme.colorScheme.outline,
-      label = "rule_border",
-    )
-
-  val ruleText =
-    if (snapshot.isRuleBroken && level.ruleBreak != null) {
-      level.ruleBreak.description
-    } else {
-      level.baseRuleDescription
-    }
-
-  val ruleBadge =
-    if (snapshot.isRuleBroken && level.ruleBreak != null) {
-      level.ruleBreak.headline
-    } else {
-      stringResource(R.string.rule_normal_badge)
-    }
-
   Box(
     modifier =
       modifier
         .fillMaxSize()
-        .background(MaterialTheme.colorScheme.background)
+        .background(MidGraphite)
         .windowInsetsPadding(WindowInsets.safeDrawing),
     contentAlignment = Alignment.TopCenter,
   ) {
@@ -111,97 +81,43 @@ fun ShellContainerScreen(
       modifier =
         Modifier
           .fillMaxSize()
-          .widthIn(max = 560.dp)
-          .padding(horizontal = 16.dp, vertical = 12.dp),
+          .widthIn(max = 540.dp)
+          .padding(horizontal = 20.dp, vertical = 14.dp),
       horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-      // Barra superior del Shell
+      // Cabecera suave estilo BoxShell
       Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
       ) {
-        IconButton(
+        SoftSquircleButton(
           onClick = onBack,
-          modifier = Modifier.size(48.dp).testTag("back_to_home_button"),
-        ) {
-          Icon(
-            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-            contentDescription = stringResource(R.string.hud_back),
-            tint = MaterialTheme.colorScheme.onBackground,
-          )
-        }
-
-        Column(modifier = Modifier.weight(1f).padding(horizontal = 6.dp)) {
-          Text(
-            text = "${level.order.toString().padStart(2, '0')} · ${level.title}",
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onBackground,
-          )
-          Text(
-            text = shellModule.badgeLabel,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.secondary,
-          )
-        }
-
-        Surface(
-          color = MaterialTheme.colorScheme.surfaceContainer,
-          shape = RoundedCornerShape(12.dp),
-        ) {
-          Text(
-            text = stringResource(R.string.hud_moves, snapshot.moveCount),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-          )
-        }
-      }
-
-      Spacer(modifier = Modifier.height(10.dp))
-
-      // Indicador de regla activa / fractura de regla
-      Row(
-        modifier =
-          Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(
-              if (snapshot.isRuleBroken) MaterialTheme.colorScheme.tertiary.copy(alpha = 0.14f)
-              else MaterialTheme.colorScheme.surfaceContainerLow,
-            )
-            .border(1.dp, ruleBorderColor, RoundedCornerShape(16.dp))
-            .padding(horizontal = 14.dp, vertical = 10.dp)
-            .testTag("rule_status_banner"),
-        verticalAlignment = Alignment.CenterVertically,
-      ) {
-        Icon(
-          imageVector = Icons.Filled.Bolt,
-          contentDescription = null,
-          tint =
-            if (snapshot.isRuleBroken) MaterialTheme.colorScheme.tertiary
-            else MaterialTheme.colorScheme.secondary,
-          modifier = Modifier.size(20.dp),
+          contentDescription = stringResource(R.string.hud_back),
+          tag = "back_to_home_button",
+          visualSize = 30.dp,
+          cornerRadius = 9.dp,
+          showCloseIcon = true,
         )
-        Spacer(modifier = Modifier.width(10.dp))
-        Column(modifier = Modifier.weight(1f)) {
-          Text(
-            text = ruleBadge,
-            style = MaterialTheme.typography.labelLarge,
-            color =
-              if (snapshot.isRuleBroken) MaterialTheme.colorScheme.tertiary
-              else MaterialTheme.colorScheme.secondary,
-          )
-          Text(
-            text = ruleText,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-          )
-        }
+
+        SoftPillBar(
+          text = "${level.order.toString().padStart(2, '0')} · ${level.title}",
+          height = 28.dp,
+          color = MatteCharcoal,
+          textColor = SoftPillLight,
+        )
+
+        SoftPillBar(
+          text = "${snapshot.moveCount}",
+          height = 28.dp,
+          color = SoftPillLight,
+          textColor = MatteCharcoal,
+        )
       }
 
       Spacer(modifier = Modifier.height(14.dp))
 
-      // Contenedor Shell principal (reemplazable entre 2D, 3D e ilusiones ópticas)
+      // Contenedor Shell principal
       Box(
         modifier = Modifier.weight(1f).fillMaxWidth(),
         contentAlignment = Alignment.Center,
@@ -211,55 +127,63 @@ fun ShellContainerScreen(
           snapshot = snapshot,
           ruleBreakEffectKey = ruleBreakEffectKey,
           onDirectionInput = onMove,
-          modifier = Modifier.widthIn(max = 420.dp),
+          modifier = Modifier.widthIn(max = 400.dp),
         )
       }
 
-      Spacer(modifier = Modifier.height(12.dp))
+      Spacer(modifier = Modifier.height(14.dp))
 
-      // Controles de historial (Undo / Reset) y D-Pad táctil
+      // Controles suaves redondeados (Deshacer / Reiniciar)
       Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
       ) {
-        OutlinedButton(
-          onClick = onUndo,
-          enabled = canUndo,
-          modifier = Modifier.weight(1f).height(48.dp).testTag("undo_button"),
-          shape = RoundedCornerShape(14.dp),
+        Box(
+          modifier =
+            Modifier
+              .weight(1f)
+              .height(48.dp)
+              .clip(RoundedCornerShape(50))
+              .background(if (canUndo) SoftPillLight else SoftPillLight.copy(alpha = 0.45f))
+              .noRippleClickable(enabled = canUndo, onClick = onUndo)
+              .testTag("undo_button"),
+          contentAlignment = Alignment.Center,
         ) {
-          Icon(imageVector = Icons.AutoMirrored.Filled.Undo, contentDescription = null)
-          Spacer(modifier = Modifier.width(6.dp))
           Text(
             text =
               if (historyDepth > 0) "${stringResource(R.string.hud_undo)} ($historyDepth)"
               else stringResource(R.string.hud_undo),
-            style = MaterialTheme.typography.labelLarge,
+            color = MatteCharcoal,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.SemiBold,
           )
         }
 
-        OutlinedButton(
-          onClick = onReset,
-          modifier = Modifier.weight(1f).height(48.dp).testTag("reset_button"),
-          shape = RoundedCornerShape(14.dp),
+        Box(
+          modifier =
+            Modifier
+              .weight(1f)
+              .height(48.dp)
+              .clip(RoundedCornerShape(50))
+              .background(MatteCharcoal)
+              .noRippleClickable(onClick = onReset)
+              .testTag("reset_button"),
+          contentAlignment = Alignment.Center,
         ) {
-          Icon(imageVector = Icons.Filled.Refresh, contentDescription = null)
-          Spacer(modifier = Modifier.width(6.dp))
           Text(
             text = stringResource(R.string.hud_reset),
-            style = MaterialTheme.typography.labelLarge,
+            color = SoftPillLight,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.SemiBold,
           )
         }
       }
 
-      Spacer(modifier = Modifier.height(12.dp))
+      Spacer(modifier = Modifier.height(14.dp))
 
       TouchDPad(onDirection = onMove)
-
-      Spacer(modifier = Modifier.height(4.dp))
     }
 
-    // Superposición de victoria
     AnimatedVisibility(
       visible = isLevelCompleted,
       enter = fadeIn(),
@@ -269,18 +193,17 @@ fun ShellContainerScreen(
         modifier =
           Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background.copy(alpha = 0.84f))
+            .background(MatteCharcoal.copy(alpha = 0.86f))
             .padding(24.dp),
         contentAlignment = Alignment.Center,
       ) {
         Column(
           modifier =
             Modifier
-              .widthIn(max = 380.dp)
+              .widthIn(max = 360.dp)
               .fillMaxWidth()
-              .clip(RoundedCornerShape(24.dp))
-              .background(MaterialTheme.colorScheme.surfaceContainerLow)
-              .border(1.5.dp, MaterialTheme.colorScheme.secondary, RoundedCornerShape(24.dp))
+              .clip(RoundedCornerShape(28.dp))
+              .background(MatteCharcoal)
               .padding(24.dp)
               .testTag("level_complete_dialog"),
           horizontalAlignment = Alignment.CenterHorizontally,
@@ -289,49 +212,47 @@ fun ShellContainerScreen(
           Text(
             text = stringResource(R.string.level_complete_title),
             style = MaterialTheme.typography.headlineSmall,
-            color = MaterialTheme.colorScheme.secondary,
+            color = SoftPillLight,
           )
           Text(
             text = stringResource(R.string.level_complete_moves, snapshot.moveCount),
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface,
+            color = SoftPillLight.copy(alpha = 0.8f),
           )
           Spacer(modifier = Modifier.height(4.dp))
           if (hasNextLevel) {
-            Button(
-              onClick = onNextLevel,
-              modifier = Modifier.fillMaxWidth().height(48.dp).testTag("next_level_button"),
-              shape = RoundedCornerShape(14.dp),
-              colors =
-                ButtonDefaults.buttonColors(
-                  containerColor = MaterialTheme.colorScheme.secondary,
-                  contentColor = MaterialTheme.colorScheme.onSecondary,
-                ),
+            Box(
+              modifier =
+                Modifier
+                  .fillMaxWidth()
+                  .height(48.dp)
+                  .clip(RoundedCornerShape(50))
+                  .background(SoftPillLight)
+                  .noRippleClickable(onClick = onNextLevel)
+                  .testTag("next_level_button"),
+              contentAlignment = Alignment.Center,
             ) {
               Text(
                 text = stringResource(R.string.level_next),
-                style = MaterialTheme.typography.titleMedium,
+                color = MatteCharcoal,
+                fontWeight = FontWeight.SemiBold,
               )
             }
           }
-          OutlinedButton(
-            onClick = onReset,
-            modifier = Modifier.fillMaxWidth().height(48.dp),
-            shape = RoundedCornerShape(14.dp),
-          ) {
-            Text(
-              text = stringResource(R.string.level_replay),
-              style = MaterialTheme.typography.labelLarge,
-            )
-          }
-          OutlinedButton(
-            onClick = onBack,
-            modifier = Modifier.fillMaxWidth().height(48.dp),
-            shape = RoundedCornerShape(14.dp),
+          Box(
+            modifier =
+              Modifier
+                .fillMaxWidth()
+                .height(48.dp)
+                .clip(RoundedCornerShape(50))
+                .background(MidGraphite)
+                .noRippleClickable(onClick = onBack),
+            contentAlignment = Alignment.Center,
           ) {
             Text(
               text = stringResource(R.string.level_to_menu),
-              style = MaterialTheme.typography.labelLarge,
+              color = SoftPillLight,
+              fontWeight = FontWeight.SemiBold,
             )
           }
         }
@@ -348,7 +269,7 @@ private fun TouchDPad(
   Column(
     modifier = modifier,
     horizontalAlignment = Alignment.CenterHorizontally,
-    verticalArrangement = Arrangement.spacedBy(6.dp),
+    verticalArrangement = Arrangement.spacedBy(8.dp),
   ) {
     DPadKey(
       icon = Icons.Filled.KeyboardArrowUp,
@@ -389,20 +310,21 @@ private fun DPadKey(
   tag: String,
   onClick: () -> Unit,
 ) {
-  FilledTonalIconButton(
-    onClick = onClick,
-    modifier = Modifier.size(56.dp).testTag(tag),
-    shape = RoundedCornerShape(16.dp),
-    colors =
-      IconButtonDefaults.filledTonalIconButtonColors(
-        containerColor = MaterialTheme.colorScheme.surfaceContainer,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-      ),
+  Box(
+    modifier =
+      Modifier
+        .size(54.dp)
+        .clip(CircleShape)
+        .background(MatteCharcoal)
+        .noRippleClickable(onClick = onClick)
+        .testTag(tag),
+    contentAlignment = Alignment.Center,
   ) {
     Icon(
       imageVector = icon,
       contentDescription = contentDescription,
-      modifier = Modifier.size(28.dp),
+      tint = SoftPillLight,
+      modifier = Modifier.size(26.dp),
     )
   }
 }

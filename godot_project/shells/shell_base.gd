@@ -1,19 +1,24 @@
 class_name ShellBase
-extends Node2D
+extends Control
 
-## Contenedor/módulo base para puzzles dentro de BoxShell.
-## Permite conectar distintos renderers (2D, 3D, Ilusión Óptica) al mismo núcleo LevelState.
+## Contrato base para cartuchos/módulos de BoxShell (2D, 3D, Ilusión Óptica).
+## Desacoplado del árbol principal para instanciarse y liberarse limpiamente sin fugas.
 
-signal direction_input(dir: Vector2i)
+signal action_requested(action: Dictionary)
 
 
-func configure(p_level_data: Dictionary, p_snapshot: Dictionary) -> void:
+func configure(_p_level_data: Dictionary, _p_snapshot: Dictionary) -> void:
 	pass
 
 
-func update_snapshot(p_snapshot: Dictionary) -> void:
+func apply_snapshot(_p_snapshot: Dictionary) -> void:
 	pass
 
 
-func play_rule_break_effect() -> void:
-	pass
+func supports_camera_rotation() -> bool:
+	return false
+
+
+func cleanup() -> void:
+	for conn in action_requested.get_connections():
+		action_requested.disconnect(conn["callable"])

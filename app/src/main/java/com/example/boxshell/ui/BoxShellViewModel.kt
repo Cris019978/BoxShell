@@ -17,22 +17,27 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 enum class AppScreen {
-  SPLASH,
-  HOME,
+  INTRO,
+  MAIN_HUB,
+  OVERVIEW,
+  CAPSULE_DETAIL,
+  LEVEL_CONFIG,
   SHELL_PLAY,
 }
 
 data class BoxShellUiState(
-  val screen: AppScreen = AppScreen.SPLASH,
+  val screen: AppScreen = AppScreen.INTRO,
   val levels: List<LevelDefinition> = emptyList(),
   val progress: SaveProgress = SaveProgress(),
+  val selectedLevelIndex: Int = 0,
+  val selectedCategoryIndex: Int = 0,
+  val selectedShellSlot: Int = 0,
   val activeLevel: LevelDefinition? = null,
   val activeSnapshot: LevelSnapshot? = null,
   val canUndo: Boolean = false,
   val historyDepth: Int = 0,
   val isLevelCompleted: Boolean = false,
   val ruleBreakEffectKey: Int = 0,
-  val showArchitectureSheet: Boolean = false,
 )
 
 class BoxShellViewModel(application: Application) : AndroidViewModel(application) {
@@ -50,24 +55,43 @@ class BoxShellViewModel(application: Application) : AndroidViewModel(application
     _uiState.update { it.copy(levels = loadedLevels) }
     viewModelScope.launch {
       val saved = progressStore.load()
-      _uiState.update { it.copy(progress = saved) }
+      val recommendedIdx =
+        loadedLevels.indexOfFirst { it.order == saved.unlockedOrder }.coerceAtLeast(0)
+      _uiState.update {
+        it.copy(
+          progress = saved,
+          selectedLevelIndex = recommendedIdx,
+        )
+      }
     }
   }
 
-  fun finishSplash() {
-    _uiState.update {
-      if (it.screen == AppScreen.SPLASH) it.copy(screen = AppScreen.HOME) else it
+  fun navigateTo(screen: AppScreen) {
+    if (screen != AppScreen.SHELL_PLAY) {
+      stateManager = null
+    }
+    _uiState.update { it.copy(screen = screen) }
+  }
+
+  fun selectCategory(index: Int) {
+    _uiState.update { it.copy(selectedCategoryIndex = index) }
+  }
+
+  fun selectShellSlot(index: Int) {
+    _uiState.update { it.copy(selectedShellSlot = index) }
+  }
+
+  fun selectLevelIndex(index: Int) {
+    _uiState.update { state ->
+      val clamped = index.coerceIn(0, (state.levels.size - 1).coerceAtLeast(0))
+      state.copy(selectedLevelIndex = clamped)
     }
   }
 
-  fun startRecommendedLevel() {
+  fun playSelectedLevel() {
     val state = _uiState.value
-    val nextLevel =
-      state.levels.firstOrNull { it.order == state.progress.unlockedOrder }
-        ?: state.levels.firstOrNull()
-    if (nextLevel != null) {
-      openLevel(nextLevel)
-    }
+    val level = state.levels.getOrNull(state.selectedLevelIndex) ?: state.levels.firstOrNull() ?: return
+    openLevel(level)
   }
 
   fun openLevel(level: LevelDefinition) {
@@ -149,29 +173,16 @@ class BoxShellViewModel(application: Application) : AndroidViewModel(application
   fun goToNextLevel() {
     val state = _uiState.value
     val currentOrder = state.activeLevel?.order ?: return
-    val next = state.levels.firstOrNull { it.order == currentOrder + 1 }
-    if (next != null) {
-      openLevel(next)
+    val nextIdx = state.levels.indexOfFirst { it.order == currentOrder + 1 }
+    if (nextIdx >= 0) {
+      _uiState.update { it.copy(selectedLevelIndex = nextIdx) }
+      openLevel(state.levels[nextIdx])
     } else {
-      backToHome()
+      navigateTo(AppScreen.MAIN_HUB)
     }
   }
 
-  fun backToHome() {
-    stateManager = null
-    _uiState.update {
-      it.copy(
-        screen = AppScreen.HOME,
-        activeLevel = null,
-        activeSnapshot = null,
-        canUndo = false,
-        historyDepth = 0,
-        isLevelCompleted = false,
-      )
-    }
-  }
-
-  fun setArchitectureSheetVisible(visible: Boolean) {
-    _uiState.update { it.copy(showArchitectureSheet = visible) }
+  fun backToHub() {
+    navigateTo(AppScreen.MAIN_HUB)
   }
 }

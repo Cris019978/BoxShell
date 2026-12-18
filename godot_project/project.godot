@@ -19,6 +19,7 @@ config/icon="res://assets/boxshell_logo.png"
 [autoload]
 
 GameSession="*res://core/game_session.gd"
+RuleBreakOverlay="*res://ui/rule_break_overlay.tscn"
 
 [display]
 

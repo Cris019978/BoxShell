@@ -1,18 +1,25 @@
 {
+  "schemaVersion": 2,
   "id": "level_03",
   "order": 3,
   "title": "Muro Permeable",
-  "subtitle": "Activa el nodo anómalo para fracturar las barreras",
-  "shellMode": "MODE_2D",
-  "baseRule": "NORMAL",
-  "baseRuleDescription": "Las barreras ámbar bloquean el paso. Busca el nodo cian.",
-  "ruleBreak": {
-    "triggerType": "ON_TRIGGER_TILE",
-    "triggerValue": 1,
-    "newRule": "PHASE_BARRIERS",
-    "headline": "¡REGLA ROTA: BARRERAS PERMEABLES!",
-    "description": "Los muros de fase ámbar se han vuelto atravesables."
+  "shellType": "2D",
+  "rules": {
+    "movement": { "step_size": 1, "invert_controls": false },
+    "collision": { "phase_barriers": false, "solid_walls": true },
+    "space_bounds": { "wrap_around": false },
+    "win_condition": { "type": "BOXES_ON_GOALS" }
   },
+  "triggers": [
+    {
+      "id": "phase_on_node",
+      "once": true,
+      "when": { "type": "ON_TRIGGER_TILE" },
+      "mutations": {
+        "collision.phase_barriers": true
+      }
+    }
+  ],
   "grid": [
     "#######",
     "#P..W.#",

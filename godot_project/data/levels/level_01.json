@@ -1,12 +1,16 @@
 {
+  "schemaVersion": 2,
   "id": "level_01",
   "order": 1,
   "title": "Primera Cápsula",
-  "subtitle": "Calibración básica del contenedor 2D",
-  "shellMode": "MODE_2D",
-  "baseRule": "NORMAL",
-  "baseRuleDescription": "Empuja el núcleo blanco hasta el puerto objetivo.",
-  "ruleBreak": null,
+  "shellType": "2D",
+  "rules": {
+    "movement": { "step_size": 1, "invert_controls": false },
+    "collision": { "phase_barriers": false, "solid_walls": true },
+    "space_bounds": { "wrap_around": false },
+    "win_condition": { "type": "BOXES_ON_GOALS" }
+  },
+  "triggers": [],
   "grid": [
     "######",
     "#P...#",

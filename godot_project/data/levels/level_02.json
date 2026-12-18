@@ -1,18 +1,25 @@
 {
+  "schemaVersion": 2,
   "id": "level_02",
   "order": 2,
   "title": "Fractura de Control",
-  "subtitle": "La regla muta tras el tercer movimiento",
-  "shellMode": "MODE_2D",
-  "baseRule": "NORMAL",
-  "baseRuleDescription": "Movimiento estándar. Lleva el núcleo al puerto.",
-  "ruleBreak": {
-    "triggerType": "ON_MOVE_COUNT",
-    "triggerValue": 3,
-    "newRule": "INVERT_CONTROLS",
-    "headline": "¡REGLA ROTA: CONTROLES INVERTIDOS!",
-    "description": "Los vectores direccionales ahora responden en sentido opuesto."
+  "shellType": "2D",
+  "rules": {
+    "movement": { "step_size": 1, "invert_controls": false },
+    "collision": { "phase_barriers": false, "solid_walls": true },
+    "space_bounds": { "wrap_around": false },
+    "win_condition": { "type": "BOXES_ON_GOALS" }
   },
+  "triggers": [
+    {
+      "id": "invert_on_step_3",
+      "once": true,
+      "when": { "type": "ON_MOVE_COUNT", "value": 3 },
+      "mutations": {
+        "movement.invert_controls": true
+      }
+    }
+  ],
   "grid": [
     "#######",
     "#P....#",

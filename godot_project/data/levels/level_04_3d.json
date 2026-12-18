@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 2,
+  "id": "level_04_3d",
+  "order": 4,
+  "title": "Cubo Orbital",
+  "shellType": "3D",
+  "camera": {
+    "initialYawDeg": 35.0,
+    "pitchDeg": 42.0,
+    "fov": 42.0
+  },
+  "rules": {
+    "movement": { "step_size": 1, "invert_controls": false },
+    "collision": { "phase_barriers": false, "solid_walls": true },
+    "space_bounds": { "wrap_around": false, "camera_yaw_step": 45.0, "lock_camera": false },
+    "win_condition": { "type": "BOXES_ON_GOALS" }
+  },
+  "triggers": [
+    {
+      "id": "phase_and_invert_on_node",
+      "once": true,
+      "when": { "type": "ON_TRIGGER_TILE" },
+      "mutations": {
+        "collision.phase_barriers": true,
+        "movement.invert_horizontal": true
+      }
+    }
+  ],
+  "layers": [
+    [
+      "#######",
+      "#P..W.#",
+      "#.B.W.#",
+      "#..TWG#",
+      "#.....#",
+      "#######"
+    ]
+  ]
+}
